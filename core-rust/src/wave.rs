@@ -1,5 +1,5 @@
 use crate::hijri::{gregorian_to_hijri_tabular, hijri_serial, HijriDate};
-use crate::solar::{add_days, get_local_date_parts, solar_times_for_day, LocalDateParts, SolarTimes};
+use crate::solar::{add_days, days_from_civil, get_local_date_parts, solar_times_for_day, LocalDateParts, SolarTimes};
 
 pub const MECCA_LAT: f64 = 21.4225;
 pub const MECCA_LON: f64 = 39.8262;
@@ -52,6 +52,19 @@ pub fn get_location_hijri(
     }
 }
 
+pub fn get_last_sunset_ms(ms: f64, lat: f64, lon: f64, utc_offset: f64) -> f64 {
+    let lp = get_local_date_parts(ms, utc_offset);
+    let st = solar_times_for_day(lp.year, lp.month, lp.day, lat, lon, utc_offset);
+    if lp.total_min >= st.sunset_min {
+        let day_ms = (days_from_civil(lp.year, lp.month, lp.day) as f64) * 86_400_000.0;
+        return day_ms + st.sunset_min * 60_000.0 - utc_offset * 3_600_000.0;
+    }
+    let (py, pm, pd) = add_days(lp.year, lp.month, lp.day, -1);
+    let st_prev = solar_times_for_day(py, pm, pd, lat, lon, utc_offset);
+    let prev_day_ms = (days_from_civil(py, pm, pd) as f64) * 86_400_000.0;
+    prev_day_ms + st_prev.sunset_min * 60_000.0 - utc_offset * 3_600_000.0
+}
+
 pub fn resolve_wave_hijri(
     ms: f64,
     lat: f64,
@@ -62,16 +75,28 @@ pub fn resolve_wave_hijri(
 ) -> EffectiveHijriResult {
     let mecca_h = get_location_hijri(ms, MECCA_LAT, MECCA_LON, MECCA_UTC, day_offset);
     let local_h = get_location_hijri(ms, lat, lon, utc_offset, day_offset);
-    let is_held = wave_mode == WaveMode::Mecca && local_h.serial > mecca_h.serial;
-    let eff_h = if is_held {
-        LocationHijri {
-            after_sunset: local_h.after_sunset,
-            solar: local_h.solar,
-            local_parts: local_h.local_parts,
-            ..mecca_h
-        }
+    if wave_mode == WaveMode::Local {
+        return EffectiveHijriResult {
+            mecca_h,
+            local_h,
+            is_held: false,
+            eff_h: local_h,
+        };
+    }
+    let mecca_last_sunset_ms = get_last_sunset_ms(ms, MECCA_LAT, MECCA_LON, MECCA_UTC);
+    let local_last_sunset_ms = get_last_sunset_ms(ms, lat, lon, utc_offset);
+    let is_held = local_last_sunset_ms < mecca_last_sunset_ms;
+    let base_h = if is_held {
+        get_location_hijri(ms, MECCA_LAT, MECCA_LON, MECCA_UTC, day_offset - 1)
     } else {
-        local_h
+        mecca_h
+    };
+    let eff_h = LocationHijri {
+        after_sunset: local_h.after_sunset,
+        weekday: local_h.weekday,
+        solar: local_h.solar,
+        local_parts: local_h.local_parts,
+        ..base_h
     };
     EffectiveHijriResult {
         mecca_h,

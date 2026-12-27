@@ -11,7 +11,7 @@
     "expected": {
       "localAfterSunset": true,
       "meccaAfterSunset": false,
-      "isHeld": true,
+      "isHeld": false,
       "polar": null
     }
   },
@@ -43,7 +43,7 @@
     "expected": {
       "localAfterSunset": false,
       "meccaAfterSunset": true,
-      "isHeld": false,
+      "isHeld": true,
       "polar": null
     }
   },
@@ -77,6 +77,22 @@
       "localAfterSunset": false,
       "meccaAfterSunset": false,
       "isHeld": false,
+      "polar": null
+    }
+  },
+  {
+    "name": "Jakarta 1h after Mecca Maghrib (trailing, meccaHijri - 1 day)",
+    "isoUtc": "2026-06-21T17:15:00Z",
+    "lat": -6.2088,
+    "lon": 106.8456,
+    "utcOffset": 7,
+    "profile": "tabular",
+    "dayOffset": 0,
+    "waveMode": "mecca",
+    "expected": {
+      "localAfterSunset": false,
+      "meccaAfterSunset": true,
+      "isHeld": true,
       "polar": null
     }
   }

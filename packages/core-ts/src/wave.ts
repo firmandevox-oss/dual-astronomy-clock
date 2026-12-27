@@ -43,6 +43,24 @@ export function getLocationHijri(
   };
 }
 
+export function getLastSunsetMs(ms: number, lat: number, lon: number, utcOffset: number): number {
+  const lp = getLocalDateParts(ms, utcOffset);
+  const st = solarTimesForDay(lp.year, lp.month, lp.day, lat, lon, utcOffset);
+  if (lp.totalMin >= st.sunsetMin) {
+    return Date.UTC(lp.year, lp.month - 1, lp.day) + st.sunsetMin * 60000 - utcOffset * 3600000;
+  }
+  const prev = new Date(Date.UTC(lp.year, lp.month - 1, lp.day - 1));
+  const stPrev = solarTimesForDay(
+    prev.getUTCFullYear(),
+    prev.getUTCMonth() + 1,
+    prev.getUTCDate(),
+    lat,
+    lon,
+    utcOffset
+  );
+  return prev.getTime() + stPrev.sunsetMin * 60000 - utcOffset * 3600000;
+}
+
 export function resolveWaveHijri(
   ms: number,
   lat: number,
@@ -54,9 +72,21 @@ export function resolveWaveHijri(
 ): EffectiveHijriResult {
   const meccaH = getLocationHijri(ms, MECCA.lat, MECCA.lon, MECCA.utc, profile, dayOffset);
   const localH = getLocationHijri(ms, lat, lon, utcOffset, profile, dayOffset);
-  const isHeld = waveMode === "mecca" && localH.serial > meccaH.serial;
-  const effH = isHeld
-    ? { ...meccaH, afterSunset: localH.afterSunset, solar: localH.solar, localParts: localH.localParts }
-    : localH;
+  if (waveMode === "local") {
+    return { meccaH, localH, isHeld: false, effH: localH };
+  }
+  const meccaLastSunsetMs = getLastSunsetMs(ms, MECCA.lat, MECCA.lon, MECCA.utc);
+  const localLastSunsetMs = getLastSunsetMs(ms, lat, lon, utcOffset);
+  const isHeld = localLastSunsetMs < meccaLastSunsetMs;
+  const baseH = isHeld
+    ? getLocationHijri(ms, MECCA.lat, MECCA.lon, MECCA.utc, profile, dayOffset - 1)
+    : meccaH;
+  const effH: LocationHijri = {
+    ...baseH,
+    afterSunset: localH.afterSunset,
+    weekday: localH.weekday,
+    solar: localH.solar,
+    localParts: localH.localParts,
+  };
   return { meccaH, localH, isHeld, effH };
 }
