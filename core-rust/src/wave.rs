@@ -93,7 +93,11 @@ pub fn resolve_wave_hijri(
     };
     let eff_h = LocationHijri {
         after_sunset: local_h.after_sunset,
-        weekday: local_h.weekday,
+        weekday: if is_held {
+            (mecca_h.weekday + 6) % 7
+        } else {
+            mecca_h.weekday
+        },
         solar: local_h.solar,
         local_parts: local_h.local_parts,
         ..base_h

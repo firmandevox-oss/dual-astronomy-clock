@@ -84,7 +84,7 @@ export function resolveWaveHijri(
   const effH: LocationHijri = {
     ...baseH,
     afterSunset: localH.afterSunset,
-    weekday: localH.weekday,
+    weekday: isHeld ? (meccaH.weekday + 6) % 7 : meccaH.weekday,
     solar: localH.solar,
     localParts: localH.localParts,
   };
