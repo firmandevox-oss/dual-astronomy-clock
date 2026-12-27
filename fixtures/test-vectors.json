@@ -1,0 +1,83 @@
+[
+  {
+    "name": "Jakarta post-Maghrib while Mecca is pre-Maghrib (held in Mecca-first mode)",
+    "isoUtc": "2026-06-21T12:00:00Z",
+    "lat": -6.2088,
+    "lon": 106.8456,
+    "utcOffset": 7,
+    "profile": "tabular",
+    "dayOffset": 0,
+    "waveMode": "mecca",
+    "expected": {
+      "localAfterSunset": true,
+      "meccaAfterSunset": false,
+      "isHeld": true,
+      "polar": null
+    }
+  },
+  {
+    "name": "Mecca right after Maghrib",
+    "isoUtc": "2026-06-21T16:15:00Z",
+    "lat": 21.4225,
+    "lon": 39.8262,
+    "utcOffset": 3,
+    "profile": "tabular",
+    "dayOffset": 0,
+    "waveMode": "mecca",
+    "expected": {
+      "localAfterSunset": true,
+      "meccaAfterSunset": true,
+      "isHeld": false,
+      "polar": null
+    }
+  },
+  {
+    "name": "Cairo lagging behind Mecca after Mecca Maghrib",
+    "isoUtc": "2026-06-21T16:15:00Z",
+    "lat": 30.0444,
+    "lon": 31.2357,
+    "utcOffset": 2,
+    "profile": "tabular",
+    "dayOffset": 0,
+    "waveMode": "mecca",
+    "expected": {
+      "localAfterSunset": false,
+      "meccaAfterSunset": true,
+      "isHeld": false,
+      "polar": null
+    }
+  },
+  {
+    "name": "High-latitude summer solstice polar day check (Tromso)",
+    "isoUtc": "2026-06-21T12:00:00Z",
+    "lat": 69.6492,
+    "lon": 18.9553,
+    "utcOffset": 2,
+    "profile": "tabular",
+    "dayOffset": 0,
+    "waveMode": "local",
+    "expected": {
+      "localAfterSunset": false,
+      "meccaAfterSunset": false,
+      "isHeld": false,
+      "polar": "day"
+    }
+  },
+  {
+    "name": "Non-zero Isbat offset (+1 and -1) on Mecca",
+    "isoUtc": "2026-06-21T12:00:00Z",
+    "lat": 21.4225,
+    "lon": 39.8262,
+    "utcOffset": 3,
+    "profile": "tabular",
+    "dayOffset": 1,
+    "compareDayOffset": -1,
+    "waveMode": "mecca",
+    "expected": {
+      "localAfterSunset": false,
+      "meccaAfterSunset": false,
+      "isHeld": false,
+      "polar": null
+    }
+  }
+]

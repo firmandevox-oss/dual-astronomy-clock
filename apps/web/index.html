@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="observatory">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dual Astronomical Desk Clock — Gregorian &amp; Hijri</title>
+  <link rel="stylesheet" href="./styles/themes.css" />
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <i class="brand-dot"></i>
+        <div>
+          <h1 id="tTitle">Dual Astronomical Clock</h1>
+          <span id="tCityBadge">Jakarta (WIB) · MT 00:00</span>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button data-tab="clock" class="active" id="tabClock">Clock</button>
+        <button data-tab="settings" id="tabSettings">Settings</button>
+        <button data-tab="world" id="tabWorld">World &amp; Months</button>
+        <button data-tab="guide" id="tabGuide">Guide</button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="btn" id="btnFullscreen" title="Fullscreen desk mode">⛶</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: CLEAN DESK CLOCK -->
+    <main class="view active" id="view-clock">
+      <section class="desk-stage" id="deskStage">
+        <div class="stage-meta">
+          <span class="badge solar" id="badgeCity">Jakarta (WIB)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge mecca" id="badgeMecca">MT 00:00</span>
+            <span class="badge ok" id="badgeStatus">Before Sunset</span>
+          </div>
+        </div>
+
+        <!-- Canvas Clock Faces (Dual-Ring, Horizon, Classic) -->
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="clockCanvas" width="880" height="880"></canvas>
+        </div>
+
+        <!-- Digital Desk Calendar Face -->
+        <div class="digital-face" id="digitalFace">
+          <div class="digital-hero" id="digTime">00:00:00</div>
+          <div class="digital-subtime" id="digCustom" style="display:none;">00:00</div>
+
+          <div class="cal-pages">
+            <div class="cal-page">
+              <span class="badge solar" style="align-self:center;" id="digSolarLabel">Solar · Gregorian</span>
+              <div class="day-num" id="digGregDay">27</div>
+              <div class="month-yr" id="digGregMY">December 2026</div>
+              <div class="wkday" id="digGregWk">Sunday</div>
+            </div>
+            <div class="cal-page">
+              <span class="badge lunar" style="align-self:center;" id="digLunarLabel">Lunar · Hijri</span>
+              <div class="day-num" id="digHijriDay">17</div>
+              <div class="month-yr" id="digHijriMY">Rajab 1448 H</div>
+              <div class="wkday" id="digHijriWk">Sunday</div>
+            </div>
+          </div>
+
+          <div class="progress-bar-wrap">
+            <div class="progress-track">
+              <div class="progress-fill" id="dayProgressFill" style="width:50%"></div>
+            </div>
+            <div class="progress-labels">
+              <span id="progRise">☀ 05:40</span>
+              <span id="progNoon">Noon 11:52</span>
+              <span id="progSet">☾ 18:05</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Informative Compact Desk Footer -->
+        <div class="desk-footer-cards">
+          <div class="mini-stat">
+            <small id="lblGregCard">Solar · Gregorian</small>
+            <strong id="cardGregDate">—</strong>
+            <span class="mono" id="cardGregTime" style="font-size:0.84rem; color:var(--muted);">00:00:00</span>
+          </div>
+          <div class="mini-stat">
+            <small id="lblHijriCard">Lunar · Hijri</small>
+            <strong id="cardHijriDate">—</strong>
+            <span class="mono" id="cardCustomTime" style="font-size:0.84rem; color:var(--lunar);">00:00</span>
+          </div>
+          <div class="mini-stat">
+            <small id="lblSolarInfo">Today's Daylight</small>
+            <strong id="cardSolarTimes">—</strong>
+            <span class="mono" id="cardDaylight" style="font-size:0.84rem; color:var(--solar);">12.0h</span>
+          </div>
+        </div>
+
+        <div class="rollover-banner" id="rolloverBanner">—</div>
+      </section>
+
+      <!-- Subtle Quick Dock below Clock -->
+      <div class="quick-dock">
+        <div class="swatch-row" title="Theme">
+          <button class="swatch active" data-theme-pick="observatory" style="background:linear-gradient(135deg,#0b1220,#38bdf8)" aria-label="Observatory"></button>
+          <button class="swatch" data-theme-pick="paper" style="background:linear-gradient(135deg,#f6f1e7,#c26d0b)" aria-label="Paper"></button>
+          <button class="swatch" data-theme-pick="emerald" style="background:linear-gradient(135deg,#071915,#eab308)" aria-label="Emerald"></button>
+          <button class="swatch" data-theme-pick="desert" style="background:linear-gradient(135deg,#1e1310,#f97316)" aria-label="Desert"></button>
+          <button class="swatch" data-theme-pick="minimal" style="background:linear-gradient(135deg,#ffffff,#111827)" aria-label="Minimal"></button>
+        </div>
+
+        <div class="seg" role="group" aria-label="Clock design">
+          <button data-design="dual" class="active" id="dBtnDual">Dual Ring</button>
+          <button data-design="digital" id="dBtnDig">Desk Digital</button>
+          <button data-design="horizon" id="dBtnHor">Horizon</button>
+          <button data-design="classic" id="dBtnCls">Classic</button>
+        </div>
+
+        <div class="row">
+          <button class="btn" id="btnQuickNow">Live Now</button>
+          <button class="btn" id="btnOpenSettings">Customize ⚙</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="panel-grid">
+        <div class="panel">
+          <h2 id="sAppearance">Appearance &amp; Language</h2>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sLangLabel">Language</span>
+            <div class="seg">
+              <button data-lang="en" class="active">EN</button>
+              <button data-lang="ar">العربية</button>
+              <button data-lang="id">ID</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sThemeLabel">Color Theme</span>
+            <div class="design-cards" id="themeCards">
+              <button class="design-card active" data-theme-pick="observatory"><strong>Observatory</strong><small>Deep slate &amp; sky</small></button>
+              <button class="design-card" data-theme-pick="paper"><strong>Daylight Paper</strong><small>Warm desk linen</small></button>
+              <button class="design-card" data-theme-pick="emerald"><strong>Emerald Mosque</strong><small>Forest &amp; gold</small></button>
+              <button class="design-card" data-theme-pick="desert"><strong>Desert Sand</strong><small>Terracotta dusk</small></button>
+              <button class="design-card" data-theme-pick="minimal"><strong>Minimal Ink</strong><small>Swiss monochrome</small></button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sDesignLabel">Clock Face Design</span>
+            <div class="design-cards">
+              <button class="design-card active" data-design="dual"><strong>Dual-Ring Dial</strong><small>24h + Maghrib ring</small></button>
+              <button class="design-card" data-design="digital"><strong>Desk Digital</strong><small>Big flip-style cards</small></button>
+              <button class="design-card" data-design="horizon"><strong>Horizon Arc</strong><small>Sun path dome</small></button>
+              <button class="design-card" data-design="classic"><strong>Classic Minimal</strong><small>Analog + date window</small></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 id="sCalendarHeading">Calendar &amp; Hour System</h2>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sWaveLabel">Rollover Rule</span>
+            <div class="seg mecca-seg">
+              <button data-wave="mecca" class="active" id="btnWaveMecca">Mecca-First Wave</button>
+              <button data-wave="local" id="btnWaveLocal">Standard Local</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sHourLabel">Hour System</span>
+            <div class="row">
+              <select id="hourSystem">
+                <option value="standard24">Standard 24h</option>
+                <option value="sunsetReset">Sunset-Reset (Al-Sa'ah al-Ghurubiyyah)</option>
+                <option value="seasonal12">Seasonal 12h (Al-Sa'at al-Zamaniyyah)</option>
+                <option value="customN">Custom N-Divisions</option>
+              </select>
+              <label id="divWrap" style="display:none; font-size:0.8rem; color:var(--muted);">
+                N: <input type="number" id="customDivs" min="4" max="24" value="10" style="width:64px" />
+              </label>
+            </div>
+            <span style="font-size:0.78rem; color:var(--muted);" id="hourSysDesc">—</span>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sProfileLabel">Hijri Profile &amp; Sighting Offset (Isbat)</span>
+            <div class="row">
+              <select id="calProfile">
+                <option value="islamic-umalqura">Umm al-Qura</option>
+                <option value="islamic-civil">Tabular / Civil</option>
+                <option value="islamic-tbla">Tabular Astronomical</option>
+              </select>
+              <div class="seg">
+                <button data-offset="-1">-1d</button>
+                <button data-offset="0" class="active">0</button>
+                <button data-offset="1">+1d</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sLocLabel">Location &amp; Coordinates</span>
+            <div class="row">
+              <select id="citySelect"></select>
+              <label style="font-size:0.74rem; color:var(--muted);">Lat <input type="number" id="latInput" step="0.01" /></label>
+              <label style="font-size:0.74rem; color:var(--muted);">Lon <input type="number" id="lonInput" step="0.01" /></label>
+              <label style="font-size:0.74rem; color:var(--muted);">UTC <input type="number" id="tzInput" step="0.5" min="-12" max="14" style="width:68px" /></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ctrl-label">
+          <span id="sSimLabel">Time Travel &amp; Solar Simulation</span>
+          <span id="scrubReadout" style="font-family:var(--mono); direction:ltr;">12:00</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1439" value="720" />
+        <div class="row">
+          <button class="btn" id="btnPlay">Play</button>
+          <button class="btn" id="btnNow">Live Now</button>
+          <select id="speedSelect">
+            <option value="1">1×</option>
+            <option value="60">60×</option>
+            <option value="600">600×</option>
+            <option value="3600" selected>1h/s</option>
+          </select>
+          <input type="date" id="datePicker" />
+          <button class="btn" data-jump="sunrise" id="jSunrise">Sunrise</button>
+          <button class="btn" data-jump="noon" id="jNoon">Noon</button>
+          <button class="btn" data-jump="preSunset" id="jPreSunset">-5m Sunset</button>
+          <button class="btn" data-jump="postSunset" id="jPostSunset">+5m Sunset</button>
+          <button class="btn" data-jump="midnight" id="jMidnight">Midnight</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WORLD & MONTHS -->
+    <section class="view" id="view-world">
+      <div class="panel">
+        <div class="ctrl-label">
+          <span id="tWaveStripTitle">Mecca-First Sunset Wave (Sorted 0h → 23h after Mecca)</span>
+          <span id="meccaNowBadge" class="badge mecca">—</span>
+        </div>
+        <div class="chip-row" id="waveStrip"></div>
+      </div>
+
+      <div class="panel">
+        <div class="ctrl-label">
+          <span id="tMonthsTitle">12 Hijri Lunar Months (Authentic Names)</span>
+          <span id="activeMonthBadge" class="badge lunar">—</span>
+        </div>
+        <div class="months-row" id="monthsStrip"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GUIDE -->
+    <section class="view" id="view-guide">
+      <div class="panel">
+        <h2 id="tGuideTitle">How This Clock Works</h2>
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3 id="g1h">Sunset Rollover (Maghrib)</h3>
+            <p id="g1p">Unlike the Gregorian calendar which flips at 00:00 midnight, the Hijri date begins at local sunset (Maghrib). That is why Thursday evening is already Friday night on the Islamic calendar.</p>
+          </div>
+          <div class="guide-card">
+            <h3 id="g2h">Mecca-First Sunset Wave</h3>
+            <p id="g2p">In Mecca-First mode, Mecca starts each new Hijri day first. Cities east of Mecca stay held on the previous day until Mecca reaches sunset, so no region enters a Hijri date earlier than Mecca.</p>
+          </div>
+          <div class="guide-card">
+            <h3 id="g3h">Switchable Hour Systems</h3>
+            <p id="g3p">Standard 24h keeps civil hours. Sunset-Reset starts 00:00 at Maghrib. Seasonal 12h divides daylight and night separately into 12 unequal hours. Custom N-Div splits the lunar day into N equal slices.</p>
+          </div>
+          <div class="guide-card">
+            <h3 id="g4h">Sighting Offset (-1 / 0 / +1)</h3>
+            <p id="g4p">Calculated Hijri dates are for reference. Use the Isbat offset in Settings to match your local religious authority's official moon-sighting announcement.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Offline solar math (NOAA/Meeus approximation) &middot; Native Intl.DateTimeFormat with tabular Hijri fallback &middot; Zero external dependencies
+    </footer>
+  </div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
