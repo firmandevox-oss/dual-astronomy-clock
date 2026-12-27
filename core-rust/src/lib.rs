@@ -18,7 +18,6 @@ pub fn is_mecca_held(ms: f64, lat: f64, lon: f64, utc_offset: f64, day_offset: i
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::solar::PolarKind;
     use crate::wave::{resolve_wave_hijri, WaveMode};
 

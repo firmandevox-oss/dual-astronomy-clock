@@ -160,5 +160,5 @@ pub fn get_local_date_parts(ms: f64, utc_offset: f64) -> LocalDateParts {
 
 pub fn fmt_min(min: f64) -> String {
     let m = ((min % 1440.0) + 1440.0) % 1440.0;
-    format!("{}:{}", pad((m / 60.0).floor() as i32), pad((m % 60.0).floor() as i32))
+    format!("{}:{}", pad2((m / 60.0).floor() as i32), pad2((m % 60.0).floor() as i32))
 }
