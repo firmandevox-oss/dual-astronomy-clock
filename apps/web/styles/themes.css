@@ -125,6 +125,9 @@ body {
 
 /* Top Navigation Bar */
 .topbar {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -196,8 +199,7 @@ body {
 .btn:hover { border-color: var(--lunar); }
 
 /* Views */
-.view { display: none; flex-direction: column; gap: 16px; }
-.view.active { display: flex; }
+.view { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 82px; }
 
 /* Badges */
 .badge {

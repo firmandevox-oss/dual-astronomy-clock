@@ -1,10 +1,9 @@
 import {
-  MECCA,
   computeCustomClock,
   fmtMin,
   getLocalDateParts,
-  getLocationHijri,
   pad,
+  resolveWaveHijri,
   solarTimesForDay,
   type HourSystem,
 } from "../../../packages/core-ts/src/index.js";
@@ -151,12 +150,15 @@ function syncControlsUI() {
 
 function render() {
   const t = I18N[state.lang];
-  const meccaH = getLocationHijri(state.nowMs, MECCA.lat, MECCA.lon, MECCA.utc, state.calProfile, state.offset);
-  const localH = getLocationHijri(state.nowMs, state.lat, state.lon, state.utc, state.calProfile, state.offset);
-  const isHeld = state.waveMode === "mecca" && localH.serial > meccaH.serial;
-  const effH = isHeld
-    ? { ...meccaH, afterSunset: localH.afterSunset, solar: localH.solar, localParts: localH.localParts }
-    : localH;
+  const { meccaH, localH, isHeld, effH } = resolveWaveHijri(
+    state.nowMs,
+    state.lat,
+    state.lon,
+    state.utc,
+    state.calProfile,
+    state.offset,
+    state.waveMode
+  );
   const lp = localH.localParts;
   const st = localH.solar;
   const meccaLp = meccaH.localParts;
@@ -208,9 +210,15 @@ function render() {
     digSub.style.display = "none";
   }
   const calPages = document.querySelectorAll<HTMLElement>(".cal-pages .cal-page");
-  if (calPages.length === 2) {
-    calPages[0].style.order = swapToHijri ? "2" : "1";
-    calPages[1].style.order = swapToHijri ? "1" : "2";
+  const swapBtn = document.getElementById("btnSwapPrimary") as HTMLButtonElement;
+  swapBtn.disabled = state.hourSystem === "standard24";
+  swapBtn.style.opacity = state.hourSystem === "standard24" ? "0.45" : "1";
+
+  const footerCards = document.querySelectorAll<HTMLElement>(".desk-footer-cards .mini-stat");
+  if (footerCards.length >= 2) {
+    footerCards[0].style.order = swapToHijri ? "2" : "1";
+    footerCards[1].style.order = swapToHijri ? "1" : "2";
+    if (footerCards[2]) footerCards[2].style.order = "3";
   }
   document.getElementById("digGregDay")!.textContent = String(lp.day);
   document.getElementById("digGregMY")!.textContent = `${GREG_MONTHS[state.lang][lp.month - 1]} ${lp.year}`;
@@ -229,9 +237,10 @@ function render() {
     const ctx = canvas.getContext("2d")!;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const colors = getThemeColors();
-    if (state.design === "dual") drawDualRing(ctx, canvas.width, canvas.height, lp, st, meccaLp, colors, state.hourSystem, state.customDivs);
-    else if (state.design === "horizon") drawHorizon(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang);
-    else drawClassic(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang);
+    const customText = state.hourSystem !== "standard24" ? cc.text : "";
+    if (state.design === "dual") drawDualRing(ctx, canvas.width, canvas.height, lp, st, meccaLp, colors, state.hourSystem, state.customDivs, state.primaryClock);
+    else if (state.design === "horizon") drawHorizon(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang, state.primaryClock, customText);
+    else drawClassic(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang, state.primaryClock, customText);
   }
 
   if (state.lastHijriSerial !== null && state.lastHijriSerial !== effH.serial) {
@@ -250,11 +259,12 @@ function render() {
   const sorted = [...CITIES].sort((a, b) => (((3 - a.utc) % 24) + 24) % 24 - ((((3 - b.utc) % 24) + 24) % 24));
   document.getElementById("waveStrip")!.innerHTML = sorted
     .map((c) => {
-      const ch = getLocationHijri(state.nowMs, c.lat, c.lon, c.utc, state.calProfile, state.offset);
-      const cHeld = state.waveMode === "mecca" && ch.serial > meccaH.serial;
-      const ceff = cHeld ? meccaH : ch;
+      const cWave = resolveWaveHijri(state.nowMs, c.lat, c.lon, c.utc, state.calProfile, state.offset, state.waveMode);
+      const ch = cWave.localH;
+      const cHeld = cWave.isHeld;
+      const ceff = cWave.effH;
       const lag = (((3 - c.utc) % 24) + 24) % 24;
-      const tag = c.id === "mecca" ? t.stLeading : cHeld ? t.stHeld : ceff.serial === meccaH.serial ? t.stSynced : t.stTrailing;
+      const tag = c.id === "mecca" ? t.stLeading : cHeld ? t.stTrailing : t.stSynced;
       const cls = ["chip", c.id === state.cityId ? "selected" : "", cHeld ? "held" : "", c.id === "mecca" ? "mecca-city" : ""].join(" ");
       return `<button class="${cls}" data-pick="${c.id}">
           <strong>${c.name[state.lang]}</strong>
@@ -274,7 +284,7 @@ function render() {
 function switchTab(tab: string) {
   state.activeTab = tab;
   document.querySelectorAll<HTMLElement>("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  document.querySelectorAll<HTMLElement>(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+  document.getElementById(`view-${tab}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function selectCity(id: string) {
@@ -424,11 +434,14 @@ document.getElementById("btnFullscreen")!.onclick = () => {
   else document.exitFullscreen?.();
 };
 
-document.getElementById("digCustom")!.onclick = () => {
+const togglePrimaryClock = () => {
   state.primaryClock = state.primaryClock === "gregorian" ? "hijri" : "gregorian";
   savePrefs();
   render();
 };
+
+document.getElementById("digCustom")!.onclick = togglePrimaryClock;
+document.getElementById("btnSwapPrimary")!.onclick = togglePrimaryClock;
 
 applyTranslations();
 syncControlsUI();

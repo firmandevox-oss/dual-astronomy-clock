@@ -10,7 +10,9 @@ export function drawHorizon(
   st: SolarTimes,
   effH: LocationHijri,
   c: ThemeColors,
-  lang: Lang
+  lang: Lang,
+  primaryClock: "gregorian" | "hijri" = "gregorian",
+  customClockText = ""
 ): void {
   const hy = H * 0.72, cx = W / 2, rx = W * 0.4, ry = H * 0.52;
   ctx.beginPath(); ctx.moveTo(W * 0.06, hy); ctx.lineTo(W * 0.94, hy);
@@ -38,10 +40,13 @@ export function drawHorizon(
   ctx.fillStyle = "#fff"; ctx.font = "700 22px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(isDay ? "☀" : "☾", ox, oy + 1);
 
+  const civilTime = `${pad(lp.hour)}:${pad(lp.min)}:${pad(lp.sec)}`;
+  const hijriLabel = `${effH.day} ${HIJRI_MONTHS[lang][effH.month - 1]} ${effH.year} H`;
+  const isHijriPrimary = primaryClock === "hijri" && Boolean(customClockText);
   ctx.fillStyle = c.text; ctx.font = "800 72px ui-monospace, monospace";
-  ctx.fillText(`${pad(lp.hour)}:${pad(lp.min)}:${pad(lp.sec)}`, cx, hy - 120);
+  ctx.fillText(isHijriPrimary ? customClockText : civilTime, cx, hy - 120);
   ctx.fillStyle = c.lunar; ctx.font = "700 30px system-ui, sans-serif";
-  ctx.fillText(`${effH.day} ${HIJRI_MONTHS[lang][effH.month - 1]} ${effH.year} H`, cx, hy - 58);
+  ctx.fillText(isHijriPrimary ? `${hijriLabel} · ${civilTime}` : hijriLabel, cx, hy - 58);
 
   ctx.font = "600 20px ui-monospace, monospace"; ctx.fillStyle = c.muted;
   ctx.fillText(`☀ ${fmtMin(st.sunriseMin)}`, cx - rx, hy + 34);

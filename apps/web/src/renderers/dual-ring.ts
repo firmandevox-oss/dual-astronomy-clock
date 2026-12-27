@@ -19,7 +19,8 @@ export function drawDualRing(
   meccaLp: LocalDateParts,
   c: ThemeColors,
   hourSystem: string,
-  customDivs: number
+  customDivs: number,
+  primaryClock: "gregorian" | "hijri" = "gregorian"
 ): void {
   const cx = W / 2, cy = H / 2, R = W * 0.42;
   const minToAngle = (m: number) => (m / 1440) * Math.PI * 2 + Math.PI / 2;
@@ -27,11 +28,12 @@ export function drawDualRing(
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
   ctx.fillStyle = c.surf2; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c.border; ctx.stroke();
 
+  const isHijriPrimary = primaryClock === "hijri" && hourSystem !== "standard24";
   const aRise = minToAngle(st.sunriseMin), aSet = minToAngle(st.sunsetMin);
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R - 18, aRise, aSet, false); ctx.closePath();
   ctx.fillStyle = "rgba(245, 158, 11, 0.14)"; ctx.fill();
-  ctx.beginPath(); ctx.arc(cx, cy, R - 18, aRise, aSet, false); ctx.lineWidth = 10; ctx.strokeStyle = c.solar; ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, cy, R - 18, aSet, aRise, false); ctx.lineWidth = 10; ctx.strokeStyle = c.lunar; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R - 18, aRise, aSet, false); ctx.lineWidth = isHijriPrimary ? 6 : 10; ctx.strokeStyle = c.solar; ctx.globalAlpha = isHijriPrimary ? 0.55 : 1; ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R - 18, aSet, aRise, false); ctx.lineWidth = isHijriPrimary ? 6 : 10; ctx.strokeStyle = c.lunar; ctx.globalAlpha = isHijriPrimary ? 0.35 : 0.45; ctx.stroke(); ctx.globalAlpha = 1;
 
   ctx.font = "600 22px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   for (let h = 0; h < 24; h++) {
@@ -44,7 +46,7 @@ export function drawDualRing(
   }
 
   const Ri = R * 0.56;
-  ctx.beginPath(); ctx.arc(cx, cy, Ri, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = c.lunar; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, Ri, 0, Math.PI * 2); ctx.lineWidth = isHijriPrimary ? 5 : 2; ctx.strokeStyle = c.lunar; ctx.stroke();
   const N = hourSystem === "customN" ? Math.max(4, Math.min(24, customDivs || 10)) : 12;
   ctx.font = "600 18px ui-monospace, monospace";
   for (let i = 0; i < N; i++) {

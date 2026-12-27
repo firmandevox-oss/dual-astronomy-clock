@@ -10,7 +10,9 @@ export function drawClassic(
   _st: SolarTimes,
   effH: LocationHijri,
   c: ThemeColors,
-  lang: Lang
+  lang: Lang,
+  primaryClock: "gregorian" | "hijri" = "gregorian",
+  customClockText = ""
 ): void {
   const cx = W / 2, cy = H / 2, R = W * 0.42;
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -31,11 +33,17 @@ export function drawClassic(
     ctx.fillText(String(n), cx + Math.cos(a) * (R - 66), cy + Math.sin(a) * (R - 66));
   });
 
-  const bw = 230, bh = 54;
-  ctx.fillStyle = c.lunar + "22"; ctx.strokeStyle = c.lunar; ctx.lineWidth = 2;
+  const isHijriPrimary = primaryClock === "hijri" && Boolean(customClockText);
+  const bw = isHijriPrimary ? 270 : 230, bh = 54;
+  ctx.fillStyle = (isHijriPrimary ? c.solar : c.lunar) + "22";
+  ctx.strokeStyle = isHijriPrimary ? c.solar : c.lunar;
+  ctx.lineWidth = isHijriPrimary ? 3 : 2;
   ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy + 90, bw, bh, 12); ctx.fill(); ctx.stroke();
   ctx.fillStyle = c.text; ctx.font = "700 22px system-ui, sans-serif";
-  ctx.fillText(`${effH.day} ${HIJRI_MONTHS[lang][effH.month - 1]} ${effH.year}`, cx, cy + 90 + bh / 2);
+  const winText = isHijriPrimary
+    ? `${customClockText} · ${effH.day} ${HIJRI_MONTHS[lang][effH.month - 1]}`
+    : `${effH.day} ${HIJRI_MONTHS[lang][effH.month - 1]} ${effH.year}`;
+  ctx.fillText(winText, cx, cy + 90 + bh / 2);
 
   const hA = (((lp.hour % 12) + lp.min / 60) / 12) * Math.PI * 2 - Math.PI / 2;
   const mA = ((lp.min + lp.sec / 60) / 60) * Math.PI * 2 - Math.PI / 2;
