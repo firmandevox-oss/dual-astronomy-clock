@@ -37,13 +37,14 @@ const state = {
   ...DEFAULT_STATE,
   ...saved,
   nowMs: Date.now(),
+  isLive: true,
   playing: false,
   lastHijriSerial: null as number | null,
   activeTab: "clock",
 };
 
 function savePrefs() {
-  const { nowMs: _n, playing: _p, lastHijriSerial: _l, activeTab: _a, ...prefs } = state;
+  const { nowMs: _n, isLive: _l2, playing: _p, lastHijriSerial: _l, activeTab: _a, ...prefs } = state;
   try {
     localStorage.setItem("dualClockPrefs", JSON.stringify(prefs));
   } catch (_) {}
@@ -387,6 +388,7 @@ document.querySelectorAll<HTMLElement>("[data-offset]").forEach(
 });
 
 const resetNow = () => {
+  state.isLive = true;
   state.playing = false;
   state.nowMs = Date.now();
   applyTranslations();
@@ -395,10 +397,12 @@ const resetNow = () => {
 document.getElementById("btnNow")!.onclick = resetNow;
 document.getElementById("btnQuickNow")!.onclick = resetNow;
 document.getElementById("btnPlay")!.onclick = () => {
+  state.isLive = false;
   state.playing = !state.playing;
   applyTranslations();
 };
 (document.getElementById("timeSlider") as HTMLInputElement).oninput = (e) => {
+  state.isLive = false;
   state.playing = false;
   applyTranslations();
   setLocalMinutes(parseInt((e.target as HTMLInputElement).value, 10));
@@ -406,6 +410,7 @@ document.getElementById("btnPlay")!.onclick = () => {
 (document.getElementById("datePicker") as HTMLInputElement).onchange = (e) => {
   const val = (e.target as HTMLInputElement).value;
   if (!val) return;
+  state.isLive = false;
   const [y, m, d] = val.split("-").map(Number);
   const lp = getLocalDateParts(state.nowMs, state.utc);
   state.nowMs = Date.UTC(y, m - 1, d, lp.hour, lp.min, lp.sec) - state.utc * 3600000;
@@ -423,6 +428,7 @@ document.querySelectorAll<HTMLElement>("[data-jump]").forEach(
         postSunset: st.sunsetMin + 5,
         midnight: 0,
       };
+      state.isLive = false;
       state.playing = false;
       applyTranslations();
       setLocalMinutes(map[b.dataset.jump!]);
@@ -447,11 +453,21 @@ applyTranslations();
 syncControlsUI();
 render();
 
+const syncOnWake = () => {
+  if (state.isLive && !document.hidden) {
+    state.nowMs = Date.now();
+    render();
+  }
+};
+document.addEventListener("visibilitychange", syncOnWake);
+window.addEventListener("focus", syncOnWake);
+window.addEventListener("pageshow", syncOnWake);
+
 setInterval(() => {
   if (state.playing) {
     state.nowMs += (parseInt((document.getElementById("speedSelect") as HTMLSelectElement).value, 10) || 1) * 250;
     render();
-  } else if (Math.abs(Date.now() - state.nowMs) < 5000) {
+  } else if (state.isLive) {
     state.nowMs = Date.now();
     render();
   }
