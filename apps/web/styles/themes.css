@@ -285,9 +285,15 @@ canvas#clockCanvas.wide {
   font-size: 1rem;
   color: var(--lunar);
   background: var(--lunar-soft);
+  border: 1px solid var(--border);
   padding: 4px 12px;
   border-radius: 999px;
   direction: ltr;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.digital-subtime:hover {
+  border-color: var(--lunar);
 }
 
 .cal-pages {

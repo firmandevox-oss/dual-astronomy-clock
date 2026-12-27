@@ -19,6 +19,7 @@ const DEFAULT_STATE = {
   design: "dual",
   waveMode: "mecca" as "mecca" | "local",
   hourSystem: "standard24",
+  primaryClock: "gregorian" as "gregorian" | "hijri",
   customDivs: 10,
   calProfile: "islamic-umalqura",
   offset: 0,
@@ -194,13 +195,22 @@ function render() {
   document.getElementById("cardSolarTimes")!.textContent = `☀ ${fmtMin(st.sunriseMin)}  ·  ☾ ${fmtMin(st.sunsetMin)}`;
   document.getElementById("cardDaylight")!.textContent = `${((st.sunsetMin - st.sunriseMin) / 60).toFixed(1)}h`;
 
-  document.getElementById("digTime")!.textContent = `${pad(lp.hour)}:${pad(lp.min)}:${pad(lp.sec)}`;
+  const civilTime = `${pad(lp.hour)}:${pad(lp.min)}:${pad(lp.sec)}`;
+  const swapToHijri = state.primaryClock === "hijri" && state.hourSystem !== "standard24";
+  document.getElementById("digTime")!.textContent = swapToHijri ? cc.text : civilTime;
   const digSub = document.getElementById("digCustom")!;
   if (state.hourSystem !== "standard24") {
     digSub.style.display = "inline-block";
-    digSub.textContent = `${cc.text} ${cc.sub ? "· " + cc.sub : ""}`;
+    digSub.textContent = swapToHijri
+      ? `⇅ ${civilTime} · Gregorian · Civil`
+      : `⇅ ${cc.text} ${cc.sub ? "· " + cc.sub : ""}`;
   } else {
     digSub.style.display = "none";
+  }
+  const calPages = document.querySelectorAll<HTMLElement>(".cal-pages .cal-page");
+  if (calPages.length === 2) {
+    calPages[0].style.order = swapToHijri ? "2" : "1";
+    calPages[1].style.order = swapToHijri ? "1" : "2";
   }
   document.getElementById("digGregDay")!.textContent = String(lp.day);
   document.getElementById("digGregMY")!.textContent = `${GREG_MONTHS[state.lang][lp.month - 1]} ${lp.year}`;
@@ -412,6 +422,12 @@ document.querySelectorAll<HTMLElement>("[data-jump]").forEach(
 document.getElementById("btnFullscreen")!.onclick = () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
   else document.exitFullscreen?.();
+};
+
+document.getElementById("digCustom")!.onclick = () => {
+  state.primaryClock = state.primaryClock === "gregorian" ? "hijri" : "gregorian";
+  savePrefs();
+  render();
 };
 
 applyTranslations();
