@@ -31,11 +31,11 @@ mod tests {
         // 2026-06-21T16:15:00Z = 1782058500000 ms
         let ms_june21_1615z = 1782058500000.0_f64;
 
-        // 1. Jakarta post-Maghrib while Mecca is pre-Maghrib (held)
+        // 1. Jakarta post-Maghrib while Mecca is pre-Maghrib (synced under westward wave)
         let r1 = resolve_wave_hijri(ms_june21_12z, -6.2088, 106.8456, 7.0, 0, WaveMode::Mecca);
         assert!(r1.local_h.after_sunset);
         assert!(!r1.mecca_h.after_sunset);
-        assert!(r1.is_held);
+        assert!(!r1.is_held);
         assert_eq!(r1.local_h.solar.polar, PolarKind::None);
 
         // 2. Mecca right after Maghrib
@@ -48,7 +48,7 @@ mod tests {
         let r3 = resolve_wave_hijri(ms_june21_1615z, 30.0444, 31.2357, 2.0, 0, WaveMode::Mecca);
         assert!(!r3.local_h.after_sunset);
         assert!(r3.mecca_h.after_sunset);
-        assert!(!r3.is_held);
+        assert!(r3.is_held);
 
         // 4. High-latitude summer solstice polar day check (Tromso)
         let r4 = resolve_wave_hijri(ms_june21_12z, 69.6492, 18.9553, 2.0, 0, WaveMode::Local);
@@ -58,5 +58,12 @@ mod tests {
         let r5_plus = resolve_wave_hijri(ms_june21_12z, 21.4225, 39.8262, 3.0, 1, WaveMode::Mecca);
         let r5_minus = resolve_wave_hijri(ms_june21_12z, 21.4225, 39.8262, 3.0, -1, WaveMode::Mecca);
         assert!(r5_plus.eff_h.serial > r5_minus.eff_h.serial);
+
+        // 6. Jakarta 1h after Mecca Maghrib (trailing, meccaHijri - 1 day)
+        let ms_june21_1715z = 1782062100000.0_f64;
+        let r6 = resolve_wave_hijri(ms_june21_1715z, -6.2088, 106.8456, 7.0, 0, WaveMode::Mecca);
+        assert!(!r6.local_h.after_sunset);
+        assert!(r6.mecca_h.after_sunset);
+        assert!(r6.is_held);
     }
 }
