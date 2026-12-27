@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dual Astronomical Clock — Gregorian &amp; Hijri</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #131c31;
+      --surface-2: #1b2640;
+      --border: #2a3759;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --solar: #f59e0b;
+      --solar-soft: rgba(245, 158, 11, 0.14);
+      --lunar: #38bdf8;
+      --lunar-soft: rgba(56, 189, 248, 0.14);
+      --mecca: #a78bfa;
+      --mecca-soft: rgba(167, 139, 250, 0.16);
+      --warn: #fb923c;
+      --warn-soft: rgba(251, 146, 60, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --solar: #d97706;
+      --solar-soft: rgba(217, 119, 6, 0.12);
+      --lunar: #0284c7;
+      --lunar-soft: rgba(2, 132, 199, 0.12);
+      --mecca: #7c3aed;
+      --mecca-soft: rgba(124, 58, 237, 0.12);
+      --warn: #ea580c;
+      --warn-soft: rgba(234, 88, 12, 0.12);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+    }
+
+    .title-group h1 { font-size: 1.15rem; font-weight: 700; }
+    .title-group p { font-size: 0.82rem; color: var(--muted); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg button, .btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button.active {
+      background: var(--lunar);
+      color: #fff;
+    }
+
+    .seg.mecca-seg button.active {
+      background: var(--mecca);
+      color: #fff;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn:hover, .seg button:hover:not(.active) {
+      color: var(--text);
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      transition: box-shadow 0.3s ease;
+    }
+
+    .card.pulse {
+      box-shadow: 0 0 0 2px var(--lunar), 0 0 24px rgba(56, 189, 248, 0.35);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .badge.solar { background: var(--solar-soft); color: var(--solar); }
+    .badge.lunar { background: var(--lunar-soft); color: var(--lunar); }
+    .badge.mecca { background: var(--mecca-soft); color: var(--mecca); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+
+    .big-date { font-size: 1.25rem; font-weight: 700; }
+    .big-time {
+      font-family: var(--mono);
+      font-size: 1.65rem;
+      font-weight: 700;
+      direction: ltr;
+      display: inline-block;
+      letter-spacing: 0.03em;
+    }
+
+    .sub { font-size: 0.82rem; color: var(--muted); }
+    .rollover-note {
+      font-size: 0.8rem;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .rollover-note.held {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--text);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 460px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .dial-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas#dial {
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 1 / 1;
+      direction: ltr;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .controls-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--lunar); cursor: pointer; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    select, input[type="date"], input[type="number"] {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font: inherit;
+      font-size: 0.82rem;
+    }
+
+    input[type="number"] { width: 88px; }
+
+    .strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .strip-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.77rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 120px;
+      text-align: start;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+
+    .chip:hover { border-color: var(--lunar); }
+    .chip.selected { border-color: var(--lunar); background: var(--lunar-soft); }
+    .chip.held { border-color: var(--warn); background: var(--warn-soft); }
+    .chip.mecca-city { border-color: var(--mecca); }
+    .chip strong { font-size: 0.8rem; }
+    .chip small { color: var(--muted); font-size: 0.7rem; font-family: var(--mono); direction: ltr; }
+
+    .months-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 6px;
+    }
+
+    .month-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.76rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .month-pill.active {
+      border-color: var(--lunar);
+      background: var(--lunar-soft);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    details .guide {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    details h4 { color: var(--text); margin-bottom: 4px; font-size: 0.85rem; }
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 8px 0 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <header>
+      <div class="title-group">
+        <h1 id="tTitle">Dual Astronomical Clock</h1>
+        <p id="tSubtitle">Solar (Gregorian) &amp; Lunar (Hijri) reference with Mecca-first sunset wave</p>
+      </div>
+      <div class="header-actions">
+        <div class="seg" role="group" aria-label="Language">
+          <button data-lang="en" class="active">EN</button>
+          <button data-lang="ar">العربية</button>
+          <button data-lang="id">ID</button>
+        </div>
+        <div class="seg mecca-seg" role="group" aria-label="Rollover mode">
+          <button data-wave="mecca" class="active" id="btnWaveMecca">Mecca-First Wave</button>
+          <button data-wave="local" id="btnWaveLocal">Standard Local</button>
+        </div>
+        <button class="btn" id="btnTheme">Light</button>
+      </div>
+    </header>
+
+    <section class="cards">
+      <article class="card">
+        <div class="card-top">
+          <span class="badge solar" id="tSolarBadge">Solar · Gregorian</span>
+          <span class="badge" id="tMeccaRef">MT 00:00</span>
+        </div>
+        <div class="big-date" id="gregDate">—</div>
+        <div class="big-time" id="gregTime">00:00:00</div>
+        <div class="sub" id="solarMeta">—</div>
+      </article>
+
+      <article class="card" id="hijriCard">
+        <div class="card-top">
+          <span class="badge lunar" id="tLunarBadge">Lunar · Hijri</span>
+          <span class="badge ok" id="hijriStatus">—</span>
+        </div>
+        <div class="big-date" id="hijriDate">—</div>
+        <div class="big-time" id="customTime">00:00</div>
+        <div class="sub" id="hijriSub">—</div>
+        <div class="rollover-note" id="rolloverNote">—</div>
+      </article>
+    </section>
+
+    <section class="main-grid">
+      <div class="dial-panel">
+        <canvas id="dial" width="840" height="840"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background: var(--solar)"></i><b id="lgDay">Daylight</b></span>
+          <span><i class="dot" style="background: var(--lunar)"></i><b id="lgHijri">Hijri Day Start (Maghrib)</b></span>
+          <span><i class="dot" style="background: var(--mecca)"></i><b id="lgMecca">Mecca (MT)</b></span>
+        </div>
+      </div>
+
+      <div class="controls-panel">
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span id="tTimeScrub">Time of Day (Local)</span>
+            <span id="scrubReadout" style="font-family: var(--mono); direction: ltr;">12:00</span>
+          </div>
+          <input type="range" id="timeSlider" min="0" max="1439" value="720" />
+          <div class="row">
+            <button class="btn" id="btnPlay">Play</button>
+            <button class="btn" id="btnNow">Live Now</button>
+            <select id="speedSelect" aria-label="Playback speed">
+              <option value="1">1×</option>
+              <option value="60">60×</option>
+              <option value="600">600×</option>
+              <option value="3600" selected>1h/s</option>
+            </select>
+            <input type="date" id="datePicker" aria-label="Date" />
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span id="tQuickJump">Quick Solar Jumps</span></div>
+          <div class="row">
+            <button class="btn" data-jump="sunrise" id="jSunrise">Sunrise</button>
+            <button class="btn" data-jump="noon" id="jNoon">Noon</button>
+            <button class="btn" data-jump="preSunset" id="jPreSunset">-5m Sunset</button>
+            <button class="btn" data-jump="postSunset" id="jPostSunset">+5m Sunset</button>
+            <button class="btn" data-jump="midnight" id="jMidnight">Midnight</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span id="tHourSystem">Inner Dial Hour System</span></div>
+          <div class="row">
+            <select id="hourSystem">
+              <option value="standard24">Standard 24h</option>
+              <option value="sunsetReset">Sunset-Reset (Al-Sa'ah al-Ghurubiyyah)</option>
+              <option value="seasonal12">Seasonal 12h (Al-Sa'at al-Zamaniyyah)</option>
+              <option value="customN">Custom N-Divisions</option>
+            </select>
+            <label id="divWrap" style="display:none; font-size:0.8rem; color:var(--muted);">
+              N: <input type="number" id="customDivs" min="4" max="24" value="10" style="width:64px" />
+            </label>
+          </div>
+          <div class="sub" id="hourSysDesc">—</div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span id="tLocation">Location &amp; Coordinates</span></div>
+          <div class="row">
+            <select id="citySelect" aria-label="City preset"></select>
+            <label style="font-size:0.75rem; color:var(--muted);">Lat <input type="number" id="latInput" step="0.01" /></label>
+            <label style="font-size:0.75rem; color:var(--muted);">Lon <input type="number" id="lonInput" step="0.01" /></label>
+            <label style="font-size:0.75rem; color:var(--muted);">UTC <input type="number" id="tzInput" step="0.5" min="-12" max="14" style="width:68px" /></label>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span id="tOffsetLabel">Hijri Sighting Offset (Isbat)</span></div>
+          <div class="row">
+            <select id="calProfile">
+              <option value="islamic-umalqura">Umm al-Qura</option>
+              <option value="islamic-civil">Tabular / Civil</option>
+              <option value="islamic-tbla">Tabular Astronomical</option>
+            </select>
+            <div class="seg" role="group" aria-label="Day offset">
+              <button data-offset="-1">-1d</button>
+              <button data-offset="0" class="active">0</button>
+              <button data-offset="1">+1d</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="strip">
+      <div class="strip-title">
+        <span id="tWaveStripTitle">Mecca-First Sunset Wave (Sorted 0h → 23h after Mecca)</span>
+        <span id="meccaNowBadge" class="badge mecca">—</span>
+      </div>
+      <div class="chip-row" id="waveStrip"></div>
+    </section>
+
+    <section class="strip">
+      <div class="strip-title">
+        <span id="tMonthsTitle">12 Hijri Lunar Months (Authentic Names)</span>
+        <span id="activeMonthBadge" class="badge lunar">—</span>
+      </div>
+      <div class="months-row" id="monthsStrip"></div>
+    </section>
+
+    <details>
+      <summary id="tGuideTitle">How This Works</summary>
+      <div class="guide">
+        <div>
+          <h4 id="g1h">Sunset Rollover</h4>
+          <p id="g1p">Unlike the Gregorian calendar which flips at 00:00 midnight, the Hijri date begins at local sunset (Maghrib).</p>
+        </div>
+        <div>
+          <h4 id="g2h">Mecca-First Sunset Wave</h4>
+          <p id="g2p">In Mecca-First mode, Mecca starts each new Hijri day first. Cities east of Mecca stay held at the previous day until Mecca reaches sunset, preventing any region from entering a date earlier than Mecca.</p>
+        </div>
+        <div>
+          <h4 id="g3h">Switchable Hour Systems</h4>
+          <p id="g3p">Standard 24h keeps civil hours. Sunset-Reset starts 00:00 at Maghrib. Seasonal 12h divides daylight and night separately into 12 unequal hours. Custom N-Div splits the sunset-to-sunset day into N equal slices.</p>
+        </div>
+      </div>
+    </details>
+
+    <footer>
+      Offline solar math (NOAA/Meeus approximation) &middot; Native Intl.DateTimeFormat with tabular Hijri fallback &middot; Zero external dependencies
+    </footer>
+  </div>
+
+  <script>
+    const MECCA = { id: "mecca", lat: 21.4225, lon: 39.8262, utc: 3 };
+
+    const CITIES = [
+      { id: "mecca", name: { en: "Mecca", ar: "مكة المكرمة", id: "Makkah" }, lat: 21.4225, lon: 39.8262, utc: 3 },
+      { id: "jakarta", name: { en: "Jakarta (WIB)", ar: "جاكرتا (WIB)", id: "Jakarta (WIB)" }, lat: -6.2088, lon: 106.8456, utc: 7 },
+      { id: "cairo", name: { en: "Cairo", ar: "القاهرة", id: "Kairo" }, lat: 30.0444, lon: 31.2357, utc: 2 },
+      { id: "istanbul", name: { en: "Istanbul", ar: "إسطنبول", id: "Istanbul" }, lat: 41.0082, lon: 28.9784, utc: 3 },
+      { id: "london", name: { en: "London", ar: "لندن", id: "London" }, lat: 51.5072, lon: -0.1276, utc: 0 },
+      { id: "newyork", name: { en: "New York", ar: "نيويورك", id: "New York" }, lat: 40.7128, lon: -74.006, utc: -5 },
+      { id: "tokyo", name: { en: "Tokyo", ar: "طوكيو", id: "Tokyo" }, lat: 35.6762, lon: 139.6503, utc: 9 },
+      { id: "seoul", name: { en: "Seoul", ar: "سيول", id: "Seoul" }, lat: 37.5665, lon: 126.978, utc: 9 }
+    ];
+
+    const HIJRI_MONTHS = {
+      en: ["Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Ula", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah"],
+      ar: ["محرم", "صفر", "ربيع الأول", "ربيع الثاني", "جمادى الأولى", "جمادى الثانية", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"],
+      id: ["Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Sya'ban", "Ramadhan", "Syawal", "Zulkaidah", "Zulhijah"]
+    };
+
+    const WEEKDAYS = {
+      en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      ar: ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+      id: ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
+    };
+
+    const I18N = {
+      en: {
+        title: "Dual Astronomical Clock",
+        subtitle: "Solar (Gregorian) & Lunar (Hijri) reference with Mecca-first sunset wave",
+        waveMecca: "Mecca-First Wave",
+        waveLocal: "Standard Local",
+        light: "Light", dark: "Dark",
+        solarBadge: "Solar · Gregorian",
+        lunarBadge: "Lunar · Hijri",
+        lgDay: "Daylight", lgHijri: "Hijri Day Start (Maghrib)", lgMecca: "Mecca (MT)",
+        timeScrub: "Time of Day (Local)", play: "Play", pause: "Pause", now: "Live Now",
+        quickJump: "Quick Solar Jumps", sunrise: "Sunrise", noon: "Noon",
+        preSunset: "-5m Sunset", postSunset: "+5m Sunset", midnight: "Midnight",
+        hourSystem: "Inner Dial Hour System", location: "Location & Coordinates",
+        offsetLabel: "Hijri Sighting Offset (Isbat)",
+        waveStripTitle: "Mecca-First Sunset Wave (Sorted 0h → 23h after Mecca)",
+        monthsTitle: "12 Hijri Lunar Months (Authentic Names)",
+        guideTitle: "How This Works",
+        g1h: "Sunset Rollover",
+        g1p: "Unlike the Gregorian calendar which flips at 00:00 midnight, the Hijri date begins at local sunset (Maghrib).",
+        g2h: "Mecca-First Sunset Wave",
+        g2p: "In Mecca-First mode, Mecca starts each new Hijri day first. Cities east of Mecca stay held at the previous day until Mecca reaches sunset, preventing any region from entering a date earlier than Mecca.",
+        g3h: "Switchable Hour Systems",
+        g3p: "Standard 24h keeps civil hours. Sunset-Reset starts 00:00 at Maghrib. Seasonal 12h divides daylight and night separately into 12 unequal hours. Custom N-Div splits the sunset-to-sunset day into N equal slices.",
+        stLeading: "Leading (Mecca)", stSynced: "Synced with Mecca",
+        stTrailing: "Trailing in wave", stHeld: "Held by Mecca",
+        stBefore: "Before Sunset", stAfter: "After Sunset",
+        noteBefore: "Local sunset has not arrived yet, so the Hijri day matches the Gregorian daytime date.",
+        noteAfter: "After local sunset (Maghrib), the Hijri date advances by +1 day ahead of midnight.",
+        noteHeld: "Local sunset already passed, but Mecca is still on the previous Hijri day. Held until Mecca reaches Maghrib.",
+        sysDesc: {
+          standard24: "Civil 24-hour clock starting at midnight (00:00).",
+          sunsetReset: "Traditional Ottoman/Hijazi hours: 00:00 resets at local Maghrib (sunset).",
+          seasonal12: "Classical unequal hours: 12 equal parts of daylight and 12 equal parts of night.",
+          customN: "Divides the full sunset-to-sunset lunar day into N equal units (0..N-1)."
+        }
+      },
+      ar: {
+        title: "الساعة الفلكية المزدوجة",
+        subtitle: "مرجع شمسي (ميلادي) وقمري (هجري) مع موجة غروب مكة أولاً",
+        waveMecca: "موجة مكة أولاً",
+        waveLocal: "محلي قياسي",
+        light: "فاتح", dark: "داكن",
+        solarBadge: "شمسي · ميلادي",
+        lunarBadge: "قمري · هجري",
+        lgDay: "النهار", lgHijri: "بداية اليوم الهجري (المغرب)", lgMecca: "توقيت مكة (MT)",
+        timeScrub: "وقت اليوم (محلي)", play: "تشغيل", pause: "إيقاف", now: "الآن",
+        quickJump: "انتقال سريع للشمس", sunrise: "الشروق", noon: "الظهر",
+        preSunset: "-5د قبل الغروب", postSunset: "+5د بعد الغروب", midnight: "منتصف الليل",
+        hourSystem: "نظام ساعات الحلقة الداخلية", location: "الموقع والإحداثيات",
+        offsetLabel: "تعديل الرؤية (الإثبات)",
+        waveStripTitle: "موجة غروب مكة (مرتبة 0 ← 23 ساعة بعد مكة)",
+        monthsTitle: "الأشهر الهجرية الاثنا عشر",
+        guideTitle: "كيف يعمل هذا النظام",
+        g1h: "بداية اليوم عند الغروب",
+        g1p: "على عكس التقويم الميلادي الذي يتغير عند منتصف الليل، يبدأ اليوم الهجري عند غروب الشمس (المغرب).",
+        g2h: "موجة غروب مكة أولاً",
+        g2p: "في وضع مكة أولاً، تبدأ مكة اليوم الهجري الجديد أولاً ولا تسبقها أي مدينة أخرى حتى يحين المغرب في مكة.",
+        g3h: "أنظمة الساعات القابلة للتبديل",
+        g3p: "24 ساعة قياسية، ساعات الغروب (00:00 عند المغرب)، 12 ساعة زمانية، أو تقسيم مخصص N.",
+        stLeading: "الريادة (مكة)", stSynced: "متزامن مع مكة",
+        stTrailing: "لاحق في الموجة", stHeld: "مُثبت بتوقيت مكة",
+        stBefore: "قبل الغروب", stAfter: "بعد الغروب",
+        noteBefore: "لم يحن غروب الشمس المحلي بعد، لذا يوافق اليوم الهجري تاريخ النهار.",
+        noteAfter: "بعد غروب الشمس المحلي (المغرب)، يتقدم التاريخ الهجري يوماً واحداً قبل منتصف الليل.",
+        noteHeld: "حلّ الغروب المحلي ولكن مكة لا تزال في اليوم الهجري السابق، لذا ينتظر التاريخ غروب مكة.",
+        sysDesc: {
+          standard24: "الساعة المدنية ذات 24 ساعة تبدأ عند منتصف الليل.",
+          sunsetReset: "الساعات الغروبية التقليدية: يبدأ الصفر عند أذان المغرب المحلي.",
+          seasonal12: "الساعات الزمانية: تقسيم النهار إلى 12 ساعة والليل إلى 12 ساعة غير متساوية.",
+          customN: "تقسيم اليوم من الغروب إلى الغروب إلى N وحدة متساوية."
+        }
+      },
+      id: {
+        title: "Jam Astronomi Ganda",
+        subtitle: "Referensi Surya (Masehi) & Lunar (Hijriah) dengan gelombang Maghrib Makkah",
+        waveMecca: "Gelombang Makkah",
+        waveLocal: "Lokal Standar",
+        light: "Terang", dark: "Gelap",
+        solarBadge: "Surya · Masehi",
+        lunarBadge: "Lunar · Hijriah",
+        lgDay: "Siang", lgHijri: "Awal Hari Hijriah (Maghrib)", lgMecca: "Makkah (MT)",
+        timeScrub: "Waktu Harian (Lokal)", play: "Putar", pause: "Jeda", now: "Saat Ini",
+        quickJump: "Lompatan Matahari", sunrise: "Terbit", noon: "Dzuhur",
+        preSunset: "-5m Maghrib", postSunset: "+5m Maghrib", midnight: "Tengah Malam",
+        hourSystem: "Sistem Jam Lingkaran Dalam", location: "Lokasi & Koordinat",
+        offsetLabel: "Koreksi Rukyat / Isbat",
+        waveStripTitle: "Gelombang Maghrib Makkah (Urutan 0 → 23 jam setelah Makkah)",
+        monthsTitle: "12 Bulan Kalender Hijriah (Nama Asli)",
+        guideTitle: "Cara Kerja",
+        g1h: "Pergantian Hari saat Maghrib",
+        g1p: "Berbeda dengan Masehi yang berganti pukul 00:00, tanggal Hijriah dimulai saat matahari terbenam (Maghrib).",
+        g2h: "Gelombang Maghrib Makkah",
+        g2p: "Dalam mode Makkah-First, Makkah selalu memulai tanggal Hijriah lebih dulu. Kota di timur Makkah ditahan pada hari sebelumnya hingga Makkah memasuki Maghrib.",
+        g3h: "Sistem Jam Fleksibel",
+        g3p: "Standar 24j, Reset Maghrib (00:00 saat terbenam), 12 Jam Musiman, atau Pembagian Kustom N.",
+        stLeading: "Pemimpin (Makkah)", stSynced: "Sinkron Makkah",
+        stTrailing: "Menyusul", stHeld: "Ditahan Makkah",
+        stBefore: "Sebelum Maghrib", stAfter: "Setelah Maghrib",
+        noteBefore: "Maghrib lokal belum tiba, sehingga hari Hijriah masih mengikuti siang hari.",
+        noteAfter: "Setelah Maghrib lokal, tanggal Hijriah maju +1 hari sebelum tengah malam.",
+        noteHeld: "Maghrib lokal sudah lewat, tetapi Makkah masih di hari Hijriah sebelumnya. Ditahan hingga Maghrib Makkah.",
+        sysDesc: {
+          standard24: "Jam sipil 24 jam dimulai tengah malam (00:00).",
+          sunsetReset: "Jam Ghurubiyyah tradisional: 00:00 dimulai saat Maghrib lokal.",
+          seasonal12: "Jam Zamaniyyah: membagi siang dan malam masing-masing menjadi 12 jam tidak sama panjang.",
+          customN: "Membagi satu hari Maghrib-ke-Maghrib menjadi N bagian yang sama."
+        }
+      }
+    };
+
+    const state = {
+      lang: "en",
+      theme: "dark",
+      waveMode: "mecca",
+      hourSystem: "standard24",
+      customDivs: 10,
+      calProfile: "islamic-umalqura",
+      offset: 0,
+      cityId: "jakarta",
+      lat: -6.2088,
+      lon: 106.8456,
+      utc: 7,
+      nowMs: Date.now(),
+      playing: false,
+      lastHijriSerial: null
+    };
+
+    const DEG = Math.PI / 180;
+    const RAD = 180 / Math.PI;
+    const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
+
+    function solarTimesForDay(year, month, day, lat, lon, utcOffset) {
+      const N = Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 0)) / 86400000);
+      const gamma = ((2 * Math.PI) / 365) * (N - 1);
+      const eqtime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+      const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+      const latR = lat * DEG;
+      const cosH = (Math.cos(90.833 * DEG) / (Math.cos(latR) * Math.cos(decl))) - Math.tan(latR) * Math.tan(decl);
+      const solarNoonMin = 720 - 4 * lon - eqtime + utcOffset * 60;
+      if (cosH > 1) return { polar: "night", noonMin: solarNoonMin, sunriseMin: 360, sunsetMin: 1080 };
+      if (cosH < -1) return { polar: "day", noonMin: solarNoonMin, sunriseMin: 0, sunsetMin: 1440 };
+      const haDeg = Math.acos(cosH) * RAD;
+      return {
+        polar: null,
+        noonMin: solarNoonMin,
+        sunriseMin: solarNoonMin - 4 * haDeg,
+        sunsetMin: solarNoonMin + 4 * haDeg
+      };
+    }
+
+    function getLocalDateParts(ms, utcOffset) {
+      const d = new Date(ms + utcOffset * 3600000);
+      return {
+        year: d.getUTCFullYear(),
+        month: d.getUTCMonth() + 1,
+        day: d.getUTCDate(),
+        hour: d.getUTCHours(),
+        min: d.getUTCMinutes(),
+        sec: d.getUTCSeconds(),
+        weekday: d.getUTCDay(),
+        totalMin: d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60
+      };
+    }
+
+    // Pure-JS Kuwaiti/Tabular fallback so Gregorian months never leak in
+    function gregorianToHijriTabular(y, m, d) {
+      if (m < 3) { y -= 1; m += 12; }
+      const a = Math.floor(y / 100);
+      const b = 2 - a + Math.floor(a / 4);
+      const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524.5;
+      const l0 = Math.floor(jd - 1948439.5) + 10632;
+      const n = Math.floor((l0 - 1) / 10631);
+      const l1 = l0 - 10631 * n + 354;
+      const j = Math.floor((10985 - l1) / 5316) * Math.floor((50 * l1) / 17719) + Math.floor(l1 / 5670) * Math.floor((43 * l1) / 15238);
+      const l2 = l1 - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+      const hMonth = Math.floor((24 * l2) / 709);
+      const hDay = l2 - Math.floor((709 * hMonth) / 24);
+      const hYear = 30 * n + j - 30;
+      return { year: hYear, month: hMonth, day: hDay };
+    }
+
+    function toHijriNumeric(y, m, d, profile) {
+      const noonUtc = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      try {
+        const fmt = new Intl.DateTimeFormat(`en-u-ca-${profile}`, {
+          timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric"
+        });
+        const parts = fmt.formatToParts(noonUtc);
+        const hy = parseInt(parts.find(p => p.type === "year")?.value, 10);
+        const hm = parseInt(parts.find(p => p.type === "month")?.value, 10);
+        const hd = parseInt(parts.find(p => p.type === "day")?.value, 10);
+        if (hy > 1200 && hm >= 1 && hm <= 12 && hd >= 1 && hd <= 30) {
+          return { year: hy, month: hm, day: hd };
+        }
+      } catch (_) {}
+      return gregorianToHijriTabular(y, m, d);
+    }
+
+    function hijriSerial(h) {
+      return h.year * 400 + h.month * 32 + h.day;
+    }
+
+    function getLocationHijri(ms, lat, lon, utcOffset, profile, dayOffset) {
+      const lp = getLocalDateParts(ms, utcOffset);
+      const st = solarTimesForDay(lp.year, lp.month, lp.day, lat, lon, utcOffset);
+      const afterSunset = lp.totalMin >= st.sunsetMin;
+      const shift = (afterSunset ? 1 : 0) + dayOffset;
+      const shifted = new Date(Date.UTC(lp.year, lp.month - 1, lp.day + shift));
+      const h = toHijriNumeric(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate(), profile);
+      const hWeekday = (lp.weekday + (afterSunset ? 1 : 0)) % 7;
+      return {
+        ...h,
+        serial: hijriSerial(h),
+        afterSunset,
+        weekday: hWeekday,
+        solar: st,
+        localParts: lp
+      };
+    }
+
+    function formatHijri(h, lang) {
+      const mName = HIJRI_MONTHS[lang][h.month - 1] || HIJRI_MONTHS.en[h.month - 1];
+      const wName = WEEKDAYS[lang][h.weekday];
+      return `${wName}, ${h.day} ${mName} ${h.year} H`;
+    }
+
+    function fmtMin(min) {
+      const m = ((min % 1440) + 1440) % 1440;
+      return `${pad(Math.floor(m / 60))}:${pad(Math.floor(m % 60))}`;
+    }
+
+    function computeCustomClock(lp, st) {
+      const nowM = lp.totalMin;
+      const rise = st.sunriseMin;
+      const set = st.sunsetMin;
+      if (state.hourSystem === "standard24") {
+        return { text: `${pad(lp.hour)}:${pad(lp.min)}:${pad(lp.sec)}`, sub: "" };
+      }
+      if (state.hourSystem === "sunsetReset") {
+        const elapsed = ((nowM - set) % 1440 + 1440) % 1440;
+        return {
+          text: `${pad(Math.floor(elapsed / 60))}:${pad(Math.floor(elapsed % 60))}`,
+          sub: "00:00 @ Maghrib"
+        };
+      }
+      if (state.hourSystem === "seasonal12") {
+        const isDay = nowM >= rise && nowM < set;
+        const span = isDay ? (set - rise) : (1440 - (set - rise));
+        const elapsed = isDay ? (nowM - rise) : ((nowM - set + 1440) % 1440);
+        const unitLen = span / 12;
+        const hr = Math.min(12, Math.floor(elapsed / unitLen) + 1);
+        const minIn = Math.floor(((elapsed % unitLen) / unitLen) * 60);
+        return {
+          text: `${isDay ? "DAY" : "NGT"} ${pad(hr)}:${pad(minIn)}`,
+          sub: `1 hr = ${unitLen.toFixed(1)} min`
+        };
+      }
+      const N = Math.max(4, Math.min(24, state.customDivs || 10));
+      const elapsed = ((nowM - set) % 1440 + 1440) % 1440;
+      const scaled = (elapsed / 1440) * N;
+      const u = Math.floor(scaled);
+      const subU = Math.floor((scaled - u) * 100);
+      return {
+        text: `${pad(u)}.${pad(subU)} / ${N}`,
+        sub: `1 unit = ${(1440 / N).toFixed(1)} min`
+      };
+    }
+
+    function drawDial(lp, st, meccaLp) {
+      const canvas = document.getElementById("dial");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2;
+      const R = W * 0.42;
+      const styles = getComputedStyle(document.documentElement);
+      const cText = styles.getPropertyValue("--text").trim();
+      const cMuted = styles.getPropertyValue("--muted").trim();
+      const cBorder = styles.getPropertyValue("--border").trim();
+      const cSolar = styles.getPropertyValue("--solar").trim();
+      const cLunar = styles.getPropertyValue("--lunar").trim();
+      const cMecca = styles.getPropertyValue("--mecca").trim();
+      const cSurf2 = styles.getPropertyValue("--surface-2").trim();
+
+      // Noon (12:00) at top (-PI/2), Midnight (00:00) at bottom (+PI/2)
+      const minToAngle = (m) => ((m / 1440) * Math.PI * 2) + Math.PI / 2;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Outer dial base
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = cSurf2;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = cBorder;
+      ctx.stroke();
+
+      // Daylight arc
+      const aRise = minToAngle(st.sunriseMin);
+      const aSet = minToAngle(st.sunsetMin);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R - 18, aRise, aSet, false);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(245, 158, 11, 0.14)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 18, aRise, aSet, false);
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = cSolar;
+      ctx.stroke();
+
+      // Night arc
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 18, aSet, aRise, false);
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.stroke();
+
+      // Outer 24h ticks & labels
+      ctx.font = "600 22px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let h = 0; h < 24; h++) {
+        const a = minToAngle(h * 60);
+        const major = h % 6 === 0;
+        const r1 = R - (major ? 46 : 36);
+        const r2 = R - 26;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+        ctx.lineWidth = major ? 4 : 2;
+        ctx.strokeStyle = major ? cText : cMuted;
+        ctx.stroke();
+
+        if (h % 3 === 0) {
+          const rl = R - 68;
+          ctx.fillStyle = major ? cText : cMuted;
+          ctx.fillText(pad(h), cx + Math.cos(a) * rl, cy + Math.sin(a) * rl);
+        }
+      }
+
+      // Inner dynamic ring (anchored to Maghrib)
+      const Ri = R * 0.58;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Ri, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = cLunar;
+      ctx.stroke();
+
+      const N = state.hourSystem === "customN" ? Math.max(4, Math.min(24, state.customDivs || 10)) : 12;
+      ctx.font = "600 18px ui-monospace, monospace";
+      for (let i = 0; i < N; i++) {
+        const a = aSet + (i / N) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * (Ri - 12), cy + Math.sin(a) * (Ri - 12));
+        ctx.lineTo(cx + Math.cos(a) * Ri, cy + Math.sin(a) * Ri);
+        ctx.lineWidth = i === 0 ? 4 : 2;
+        ctx.strokeStyle = i === 0 ? cLunar : cMuted;
+        ctx.stroke();
+
+        if (N <= 12 || i % 2 === 0) {
+          ctx.fillStyle = i === 0 ? cLunar : cMuted;
+          ctx.fillText(String(i), cx + Math.cos(a) * (Ri - 28), cy + Math.sin(a) * (Ri - 28));
+        }
+      }
+
+      // Sunrise & Sunset pins
+      const drawPin = (angle, color, label) => {
+        const px = cx + Math.cos(angle) * (R - 2);
+        const py = cy + Math.sin(angle) * (R - 2);
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.font = "700 20px system-ui, sans-serif";
+        ctx.fillText(label, cx + Math.cos(angle) * (R + 30), cy + Math.sin(angle) * (R + 30));
+      };
+      drawPin(aRise, cSolar, "☀");
+      drawPin(aSet, cLunar, "☾");
+
+      // Mecca (MT) reference marker on outer ring
+      const aMecca = minToAngle(meccaLp.totalMin);
+      const mpx = cx + Math.cos(aMecca) * (R + 2);
+      const mpy = cy + Math.sin(aMecca) * (R + 2);
+      ctx.beginPath();
+      ctx.arc(mpx, mpy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = cMecca;
+      ctx.fill();
+      ctx.fillStyle = cMecca;
+      ctx.font = "700 18px ui-monospace, monospace";
+      ctx.fillText("MT", cx + Math.cos(aMecca) * (R + 30), cy + Math.sin(aMecca) * (R + 30));
+
+      // Current local time hand
+      const aNow = minToAngle(lp.totalMin);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(aNow) * (R - 42), cy + Math.sin(aNow) * (R - 42));
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = cText;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      ctx.fillStyle = cLunar;
+      ctx.fill();
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      const root = document.getElementById("appRoot");
+      root.dir = state.lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("tTitle").textContent = t.title;
+      document.getElementById("tSubtitle").textContent = t.subtitle;
+      document.getElementById("btnWaveMecca").textContent = t.waveMecca;
+      document.getElementById("btnWaveLocal").textContent = t.waveLocal;
+      document.getElementById("btnTheme").textContent = state.theme === "dark" ? t.light : t.dark;
+      document.getElementById("tSolarBadge").textContent = t.solarBadge;
+      document.getElementById("tLunarBadge").textContent = t.lunarBadge;
+      document.getElementById("lgDay").textContent = t.lgDay;
+      document.getElementById("lgHijri").textContent = t.lgHijri;
+      document.getElementById("lgMecca").textContent = t.lgMecca;
+      document.getElementById("tTimeScrub").textContent = t.timeScrub;
+      document.getElementById("btnPlay").textContent = state.playing ? t.pause : t.play;
+      document.getElementById("btnNow").textContent = t.now;
+      document.getElementById("tQuickJump").textContent = t.quickJump;
+      document.getElementById("jSunrise").textContent = t.sunrise;
+      document.getElementById("jNoon").textContent = t.noon;
+      document.getElementById("jPreSunset").textContent = t.preSunset;
+      document.getElementById("jPostSunset").textContent = t.postSunset;
+      document.getElementById("jMidnight").textContent = t.midnight;
+      document.getElementById("tHourSystem").textContent = t.hourSystem;
+      document.getElementById("tLocation").textContent = t.location;
+      document.getElementById("tOffsetLabel").textContent = t.offsetLabel;
+      document.getElementById("tWaveStripTitle").textContent = t.waveStripTitle;
+      document.getElementById("tMonthsTitle").textContent = t.monthsTitle;
+      document.getElementById("tGuideTitle").textContent = t.guideTitle;
+      document.getElementById("g1h").textContent = t.g1h;
+      document.getElementById("g1p").textContent = t.g1p;
+      document.getElementById("g2h").textContent = t.g2h;
+      document.getElementById("g2p").textContent = t.g2p;
+      document.getElementById("g3h").textContent = t.g3h;
+      document.getElementById("g3p").textContent = t.g3p;
+      document.getElementById("hourSysDesc").textContent = t.sysDesc[state.hourSystem];
+
+      const citySel = document.getElementById("citySelect");
+      const prev = citySel.value;
+      citySel.innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name[state.lang]}</option>`).join("");
+      citySel.value = CITIES.some(c => c.id === prev) ? prev : state.cityId;
+    }
+
+    function render() {
+      const t = I18N[state.lang];
+      const meccaH = getLocationHijri(state.nowMs, MECCA.lat, MECCA.lon, MECCA.utc, state.calProfile, state.offset);
+      const localH = getLocationHijri(state.nowMs, state.lat, state.lon, state.utc, state.calProfile, state.offset);
+
+      const isHeld = state.waveMode === "mecca" && localH.serial > meccaH.serial;
+      const effH = isHeld ? { ...meccaH, afterSunset: localH.afterSunset, solar: localH.solar, localParts: localH.localParts } : localH;
+
+      const lp = localH.localParts;
+      const st = localH.solar;
+      const meccaLp = meccaH.localParts;
+
+      // Gregorian card
+      const gregDateStr = `${WEEKDAYS[state.lang][lp.weekday]}, ${lp.year}-${pad(lp.month)}-${pad(lp.day)}`;
+      document.getElementById("gregDate").textContent = gregDateStr;
+      document.getElementById("gregTime").textContent = `${pad(lp.hour)}:${pad(lp.min)}:${pad(lp.sec)}`;
+      document.getElementById("tMeccaRef").textContent = `MT ${pad(meccaLp.hour)}:${pad(meccaLp.min)}`;
+      const daylightH = ((st.sunsetMin - st.sunriseMin) / 60).toFixed(1);
+      document.getElementById("solarMeta").textContent =
+        `${t.sunrise} ${fmtMin(st.sunriseMin)} · ${t.noon} ${fmtMin(st.noonMin)} · Maghrib ${fmtMin(st.sunsetMin)} · ${daylightH}h`;
+
+      // Hijri card
+      document.getElementById("hijriDate").textContent = formatHijri(effH, state.lang);
+      const cc = computeCustomClock(lp, st);
+      document.getElementById("customTime").textContent = cc.text;
+      const waveLag = ((3 - state.utc) % 24 + 24) % 24;
+      document.getElementById("hijriSub").textContent = cc.sub
+        ? `${cc.sub} · +${waveLag}h wave`
+        : `Wave lag: +${waveLag}h after Mecca`;
+
+      const statusEl = document.getElementById("hijriStatus");
+      const noteEl = document.getElementById("rolloverNote");
+      if (isHeld) {
+        statusEl.className = "badge warn";
+        statusEl.textContent = t.stHeld;
+        noteEl.className = "rollover-note held";
+        noteEl.textContent = t.noteHeld;
+      } else if (localH.afterSunset) {
+        statusEl.className = "badge lunar";
+        statusEl.textContent = t.stAfter;
+        noteEl.className = "rollover-note";
+        noteEl.textContent = t.noteAfter;
+      } else {
+        statusEl.className = "badge ok";
+        statusEl.textContent = t.stBefore;
+        noteEl.className = "rollover-note";
+        noteEl.textContent = t.noteBefore;
+      }
+
+      // Pulse animation on Hijri date change
+      if (state.lastHijriSerial !== null && state.lastHijriSerial !== effH.serial) {
+        const card = document.getElementById("hijriCard");
+        card.classList.remove("pulse");
+        void card.offsetWidth;
+        card.classList.add("pulse");
+      }
+      state.lastHijriSerial = effH.serial;
+
+      // Sync scrubber & date picker
+      document.getElementById("timeSlider").value = Math.floor(lp.totalMin);
+      document.getElementById("scrubReadout").textContent = fmtMin(lp.totalMin);
+      document.getElementById("datePicker").value = `${lp.year}-${pad(lp.month)}-${pad(lp.day)}`;
+
+      // Mecca Wave strip
+      document.getElementById("meccaNowBadge").textContent = `Mecca: ${effH ? formatHijri(meccaH, state.lang) : ""}`;
+      const sortedCities = [...CITIES].sort((a, b) => {
+        const la = ((3 - a.utc) % 24 + 24) % 24;
+        const lb = ((3 - b.utc) % 24 + 24) % 24;
+        return la - lb;
+      });
+      document.getElementById("waveStrip").innerHTML = sortedCities.map(c => {
+        const ch = getLocationHijri(state.nowMs, c.lat, c.lon, c.utc, state.calProfile, state.offset);
+        const cHeld = state.waveMode === "mecca" && ch.serial > meccaH.serial;
+        const ceff = cHeld ? meccaH : ch;
+        const lag = ((3 - c.utc) % 24 + 24) % 24;
+        const tag = c.id === "mecca" ? t.stLeading : cHeld ? t.stHeld : ceff.serial === meccaH.serial ? t.stSynced : t.stTrailing;
+        const cls = ["chip", c.id === state.cityId ? "selected" : "", cHeld ? "held" : "", c.id === "mecca" ? "mecca-city" : ""].join(" ");
+        return `<button class="${cls}" data-pick="${c.id}">
+          <strong>${c.name[state.lang]}</strong>
+          <small>+${lag}h · ${pad(ch.localParts.hour)}:${pad(ch.localParts.min)}</small>
+          <span>${ceff.day} ${HIJRI_MONTHS[state.lang][ceff.month - 1]} · <em>${tag}</em></span>
+        </button>`;
+      }).join("");
+
+      document.querySelectorAll("[data-pick]").forEach(btn => {
+        btn.onclick = () => selectCity(btn.dataset.pick);
+      });
+
+      // 12-month reference strip
+      document.getElementById("activeMonthBadge").textContent = `${effH.month}. ${HIJRI_MONTHS[state.lang][effH.month - 1]}`;
+      document.getElementById("monthsStrip").innerHTML = HIJRI_MONTHS[state.lang].map((m, i) => {
+        const active = (i + 1) === effH.month ? "active" : "";
+        return `<div class="month-pill ${active}">${i + 1}. ${m}</div>`;
+      }).join("");
+
+      drawDial(lp, st, meccaLp);
+    }
+
+    function selectCity(id) {
+      const c = CITIES.find(x => x.id === id);
+      if (!c) return;
+      state.cityId = c.id;
+      state.lat = c.lat;
+      state.lon = c.lon;
+      state.utc = c.utc;
+      document.getElementById("citySelect").value = c.id;
+      document.getElementById("latInput").value = c.lat;
+      document.getElementById("lonInput").value = c.lon;
+      document.getElementById("tzInput").value = c.utc;
+      render();
+    }
+
+    function setLocalMinutes(totalMin) {
+      const lp = getLocalDateParts(state.nowMs, state.utc);
+      const h = Math.floor(totalMin / 60);
+      const m = Math.floor(totalMin % 60);
+      state.nowMs = Date.UTC(lp.year, lp.month - 1, lp.day, h, m, 0) - state.utc * 3600000;
+      render();
+    }
+
+    // Wire events
+    document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+      document.querySelectorAll("[data-lang]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      state.lang = b.dataset.lang;
+      applyTranslations();
+      render();
+    });
+
+    document.querySelectorAll("[data-wave]").forEach(b => b.onclick = () => {
+      document.querySelectorAll("[data-wave]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      state.waveMode = b.dataset.wave;
+      render();
+    });
+
+    document.querySelectorAll("[data-offset]").forEach(b => b.onclick = () => {
+      document.querySelectorAll("[data-offset]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      state.offset = parseInt(b.dataset.offset, 10);
+      render();
+    });
+
+    document.getElementById("btnTheme").onclick = () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", state.theme);
+      applyTranslations();
+      render();
+    };
+
+    document.getElementById("timeSlider").oninput = (e) => {
+      state.playing = false;
+      applyTranslations();
+      setLocalMinutes(parseInt(e.target.value, 10));
+    };
+
+    document.getElementById("datePicker").onchange = (e) => {
+      if (!e.target.value) return;
+      const [y, m, d] = e.target.value.split("-").map(Number);
+      const lp = getLocalDateParts(state.nowMs, state.utc);
+      state.nowMs = Date.UTC(y, m - 1, d, lp.hour, lp.min, lp.sec) - state.utc * 3600000;
+      render();
+    };
+
+    document.getElementById("btnNow").onclick = () => {
+      state.playing = false;
+      state.nowMs = Date.now();
+      applyTranslations();
+      render();
+    };
+
+    document.getElementById("btnPlay").onclick = () => {
+      state.playing = !state.playing;
+      applyTranslations();
+    };
+
+    document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => {
+      const lp = getLocalDateParts(state.nowMs, state.utc);
+      const st = solarTimesForDay(lp.year, lp.month, lp.day, state.lat, state.lon, state.utc);
+      const map = {
+        sunrise: st.sunriseMin,
+        noon: st.noonMin,
+        preSunset: st.sunsetMin - 5,
+        postSunset: st.sunsetMin + 5,
+        midnight: 0
+      };
+      state.playing = false;
+      applyTranslations();
+      setLocalMinutes(map[b.dataset.jump]);
+    });
+
+    document.getElementById("hourSystem").onchange = (e) => {
+      state.hourSystem = e.target.value;
+      document.getElementById("divWrap").style.display = state.hourSystem === "customN" ? "inline-flex" : "none";
+      applyTranslations();
+      render();
+    };
+
+    document.getElementById("customDivs").oninput = (e) => {
+      state.customDivs = parseInt(e.target.value, 10) || 10;
+      render();
+    };
+
+    document.getElementById("calProfile").onchange = (e) => {
+      state.calProfile = e.target.value;
+      render();
+    };
+
+    document.getElementById("citySelect").onchange = (e) => selectCity(e.target.value);
+    ["latInput", "lonInput", "tzInput"].forEach(id => {
+      document.getElementById(id).onchange = () => {
+        state.lat = parseFloat(document.getElementById("latInput").value) || 0;
+        state.lon = parseFloat(document.getElementById("lonInput").value) || 0;
+        state.utc = parseFloat(document.getElementById("tzInput").value) || 0;
+        render();
+      };
+    });
+
+    // Init
+    applyTranslations();
+    selectCity(state.cityId);
+
+    setInterval(() => {
+      if (state.playing) {
+        const speed = parseInt(document.getElementById("speedSelect").value, 10) || 1;
+        state.nowMs += speed * 250;
+        render();
+      } else if (Math.abs(Date.now() - state.nowMs) < 5000) {
+        state.nowMs = Date.now();
+        render();
+      }
+    }, 250);
+  </script>
+</body>
+</html>
