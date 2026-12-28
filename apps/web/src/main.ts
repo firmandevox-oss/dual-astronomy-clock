@@ -15,6 +15,9 @@ import { drawHorizon } from "./renderers/horizon.js";
 const DEFAULT_STATE = {
   lang: "en" as Lang,
   theme: "observatory",
+  backdropStyle: "sky" as "sky" | "geometric" | "solid",
+  fontStyle: "modern" as "modern" | "horology" | "mono" | "playful",
+  ambientMode: false,
   design: "dual",
   waveMode: "mecca" as "mecca" | "local",
   hourSystem: "standard24",
@@ -111,9 +114,20 @@ function applyTranslations() {
 
 function syncControlsUI() {
   document.documentElement.setAttribute("data-theme", state.theme);
+  document.documentElement.setAttribute("data-backdrop", state.backdropStyle);
+  document.documentElement.setAttribute("data-font", state.fontStyle);
   document.querySelectorAll<HTMLElement>("[data-theme-pick]").forEach((el) =>
     el.classList.toggle("active", el.dataset.themePick === state.theme)
   );
+  document.querySelectorAll<HTMLElement>("[data-backdrop-pick]").forEach((el) =>
+    el.classList.toggle("active", el.dataset.backdropPick === state.backdropStyle)
+  );
+  document.querySelectorAll<HTMLElement>("[data-font-pick]").forEach((el) =>
+    el.classList.toggle("active", el.dataset.fontPick === state.fontStyle)
+  );
+  const ambBtn = document.getElementById("btnAmbientToggle");
+  if (ambBtn) ambBtn.textContent = state.ambientMode ? "On" : "Off";
+  document.getElementById("btnAmbientQuick")?.classList.toggle("active", state.ambientMode);
   document.querySelectorAll<HTMLElement>("[data-design]").forEach((el) =>
     el.classList.toggle("active", el.dataset.design === state.design)
   );
@@ -233,15 +247,29 @@ function render() {
   document.getElementById("progNoon")!.textContent = `${t.noon} ${fmtMin(st.noonMin)}`;
   document.getElementById("progSet")!.textContent = `☾ ${fmtMin(st.sunsetMin)}`;
 
+  if (state.backdropStyle === "sky") {
+    const nowM = lp.totalMin;
+    const isDawn = Math.abs(nowM - st.sunriseMin) < 45;
+    const isDusk = Math.abs(nowM - st.sunsetMin) < 45;
+    const isDay = nowM > st.sunriseMin + 45 && nowM < st.sunsetMin - 45;
+    const skyBg = isDawn || isDusk
+      ? "linear-gradient(160deg, #1e1b4b 0%, #9d174d 45%, #f59e0b 100%)"
+      : isDay
+      ? "linear-gradient(160deg, #0284c7 0%, #38bdf8 55%, #bae6fd 100%)"
+      : "linear-gradient(160deg, #050816 0%, #0f172a 55%, #1e1b4b 100%)";
+    document.documentElement.style.setProperty("--sky-bg", skyBg);
+  }
+
   if (state.design !== "digital") {
     const canvas = document.getElementById("clockCanvas") as HTMLCanvasElement;
     const ctx = canvas.getContext("2d")!;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const colors = getThemeColors();
     const customText = state.hourSystem !== "standard24" ? cc.text : "";
-    if (state.design === "dual") drawDualRing(ctx, canvas.width, canvas.height, lp, st, meccaLp, colors, state.hourSystem, state.customDivs, state.primaryClock);
-    else if (state.design === "horizon") drawHorizon(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang, state.primaryClock, customText);
-    else drawClassic(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang, state.primaryClock, customText);
+    const isCartoon = state.theme === "cartoon";
+    if (state.design === "dual") drawDualRing(ctx, canvas.width, canvas.height, lp, st, meccaLp, colors, state.hourSystem, state.customDivs, state.primaryClock, effH.day, isCartoon);
+    else if (state.design === "horizon") drawHorizon(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang, state.primaryClock, customText, isCartoon);
+    else drawClassic(ctx, canvas.width, canvas.height, lp, st, effH, colors, state.lang, state.primaryClock, customText, isCartoon);
   }
 
   if (state.lastHijriSerial !== null && state.lastHijriSerial !== effH.serial) {
@@ -318,6 +346,45 @@ document.querySelectorAll<HTMLElement>("[data-theme-pick]").forEach(
       syncControlsUI();
       render();
     })
+);
+document.querySelectorAll<HTMLElement>("[data-backdrop-pick]").forEach(
+  (el) =>
+    (el.onclick = () => {
+      state.backdropStyle = el.dataset.backdropPick as "sky" | "geometric" | "solid";
+      savePrefs();
+      syncControlsUI();
+      render();
+    })
+);
+document.querySelectorAll<HTMLElement>("[data-font-pick]").forEach(
+  (el) =>
+    (el.onclick = () => {
+      state.fontStyle = el.dataset.fontPick as "modern" | "horology" | "mono" | "playful";
+      savePrefs();
+      syncControlsUI();
+    })
+);
+
+let ambientTimer: number | undefined;
+const resetAmbientTimer = () => {
+  document.getElementById("appRoot")?.classList.remove("ambient-hidden");
+  if (ambientTimer) window.clearTimeout(ambientTimer);
+  if (state.ambientMode) {
+    ambientTimer = window.setTimeout(() => {
+      document.getElementById("appRoot")?.classList.add("ambient-hidden");
+    }, 5000);
+  }
+};
+const toggleAmbient = () => {
+  state.ambientMode = !state.ambientMode;
+  savePrefs();
+  syncControlsUI();
+  resetAmbientTimer();
+};
+document.getElementById("btnAmbientToggle")!.onclick = toggleAmbient;
+document.getElementById("btnAmbientQuick")!.onclick = toggleAmbient;
+["pointermove", "pointerdown", "keydown"].forEach((ev) =>
+  window.addEventListener(ev, resetAmbientTimer, { passive: true })
 );
 document.querySelectorAll<HTMLElement>("[data-design]").forEach(
   (el) =>

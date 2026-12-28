@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dual Astronomical Desk Clock — Gregorian &amp; Hijri</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@600;700&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles/themes.css" />
 </head>
 <body>
@@ -104,10 +107,20 @@
       <div class="quick-dock">
         <div class="swatch-row" title="Theme">
           <button class="swatch active" data-theme-pick="observatory" style="background:linear-gradient(135deg,#0b1220,#38bdf8)" aria-label="Observatory"></button>
-          <button class="swatch" data-theme-pick="paper" style="background:linear-gradient(135deg,#f6f1e7,#c26d0b)" aria-label="Paper"></button>
+          <button class="swatch" data-theme-pick="kiswah" style="background:linear-gradient(135deg,#121212,#d4af37)" aria-label="Kiswah"></button>
+          <button class="swatch" data-theme-pick="astrolabe" style="background:linear-gradient(135deg,#111015,#cd9b56)" aria-label="Astrolabe"></button>
+          <button class="swatch" data-theme-pick="oled" style="background:linear-gradient(135deg,#000000,#dc2626)" aria-label="OLED Night"></button>
           <button class="swatch" data-theme-pick="emerald" style="background:linear-gradient(135deg,#071915,#eab308)" aria-label="Emerald"></button>
           <button class="swatch" data-theme-pick="desert" style="background:linear-gradient(135deg,#1e1310,#f97316)" aria-label="Desert"></button>
-          <button class="swatch" data-theme-pick="minimal" style="background:linear-gradient(135deg,#ffffff,#111827)" aria-label="Minimal"></button>
+          <button class="swatch" data-theme-pick="paper" style="background:linear-gradient(135deg,#f6f1e7,#c26d0b)" aria-label="Paper"></button>
+          <button class="swatch" data-theme-pick="swiss" style="background:linear-gradient(135deg,#e2e8f0,#10b981)" aria-label="Swiss"></button>
+          <button class="swatch" data-theme-pick="cartoon" style="background:linear-gradient(135deg,#fef9ef,#38bdf8)" aria-label="Cartoon"></button>
+        </div>
+
+        <div class="seg" role="group" aria-label="Backdrop">
+          <button data-backdrop-pick="sky" class="active">Sky</button>
+          <button data-backdrop-pick="geometric">Geo</button>
+          <button data-backdrop-pick="solid">Solid</button>
         </div>
 
         <div class="seg" role="group" aria-label="Clock design">
@@ -118,6 +131,7 @@
         </div>
 
         <div class="row">
+          <button class="btn" id="btnAmbientQuick" title="Auto-hide controls after 5s">Ambient</button>
           <button class="btn" id="btnSwapPrimary" title="Switch main &amp; Hijri clock">⇅</button>
           <button class="btn" id="btnQuickNow">Live Now</button>
           <button class="btn" id="btnOpenSettings">Customize ⚙</button>
@@ -144,10 +158,38 @@
             <span class="ctrl-label" id="sThemeLabel">Color Theme</span>
             <div class="design-cards" id="themeCards">
               <button class="design-card active" data-theme-pick="observatory"><strong>Observatory</strong><small>Deep slate &amp; sky</small></button>
-              <button class="design-card" data-theme-pick="paper"><strong>Daylight Paper</strong><small>Warm desk linen</small></button>
+              <button class="design-card" data-theme-pick="kiswah"><strong>Kiswah Gold</strong><small>Matte black &amp; gold</small></button>
+              <button class="design-card" data-theme-pick="astrolabe"><strong>Astrolabe</strong><small>Obsidian &amp; bronze</small></button>
+              <button class="design-card" data-theme-pick="oled"><strong>OLED Night</strong><small>Pure black &amp; crimson</small></button>
               <button class="design-card" data-theme-pick="emerald"><strong>Emerald Mosque</strong><small>Forest &amp; gold</small></button>
               <button class="design-card" data-theme-pick="desert"><strong>Desert Sand</strong><small>Terracotta dusk</small></button>
-              <button class="design-card" data-theme-pick="minimal"><strong>Minimal Ink</strong><small>Swiss monochrome</small></button>
+              <button class="design-card" data-theme-pick="paper"><strong>Daylight Paper</strong><small>Warm desk linen</small></button>
+              <button class="design-card" data-theme-pick="swiss"><strong>Swiss Titanium</strong><small>Titanium &amp; mint</small></button>
+              <button class="design-card" data-theme-pick="cartoon"><strong>Cartoon Pop</strong><small>Cream, sky &amp; ink</small></button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sBackdropLabel">Backdrop &amp; Typography</span>
+            <div class="row">
+              <div class="seg">
+                <button data-backdrop-pick="sky" class="active">Solar Sky</button>
+                <button data-backdrop-pick="geometric">Geometric</button>
+                <button data-backdrop-pick="solid">Solid</button>
+              </div>
+              <div class="seg">
+                <button data-font-pick="modern" class="active">Modern</button>
+                <button data-font-pick="horology">Horology</button>
+                <button data-font-pick="mono">Mono</button>
+                <button data-font-pick="playful">Playful</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label" id="sAmbientLabel">Ambient Auto-Hide (5s)</span>
+            <div class="row">
+              <button class="btn" id="btnAmbientToggle">Off</button>
             </div>
           </div>
 

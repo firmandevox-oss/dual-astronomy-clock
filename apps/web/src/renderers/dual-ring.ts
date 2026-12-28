@@ -10,6 +10,45 @@ export interface ThemeColors {
   surf2: string;
 }
 
+export function drawMoonPhaseDisc(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  hijriDay: number,
+  litColor: string,
+  darkColor: string,
+  isCartoon: boolean,
+  inkColor: string
+): void {
+  const phase = Math.max(0, Math.min(1, ((hijriDay - 1) % 29.53) / 29.53));
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = darkColor;
+  ctx.fill();
+  ctx.clip();
+
+  // Illuminated half + terminator ellipse
+  const waxing = phase <= 0.5;
+  const k = Math.cos(phase * Math.PI * 2);
+  ctx.beginPath();
+  ctx.arc(x, y, r, waxing ? -Math.PI / 2 : Math.PI / 2, waxing ? Math.PI / 2 : (Math.PI * 3) / 2, false);
+  ctx.ellipse(x, y, Math.max(0.5, Math.abs(k) * r), r, 0, waxing ? Math.PI / 2 : -Math.PI / 2, waxing ? -Math.PI / 2 : Math.PI / 2, k > 0 ? !waxing : waxing);
+  ctx.closePath();
+  ctx.fillStyle = litColor;
+  ctx.fill();
+  ctx.restore();
+
+  if (isCartoon) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = inkColor;
+    ctx.stroke();
+  }
+}
+
 export function drawDualRing(
   ctx: CanvasRenderingContext2D,
   W: number,
@@ -20,13 +59,15 @@ export function drawDualRing(
   c: ThemeColors,
   hourSystem: string,
   customDivs: number,
-  primaryClock: "gregorian" | "hijri" = "gregorian"
+  primaryClock: "gregorian" | "hijri" = "gregorian",
+  hijriDay = 15,
+  isCartoon = false
 ): void {
   const cx = W / 2, cy = H / 2, R = W * 0.42;
   const minToAngle = (m: number) => (m / 1440) * Math.PI * 2 + Math.PI / 2;
 
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  ctx.fillStyle = c.surf2; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c.border; ctx.stroke();
+  ctx.fillStyle = c.surf2; ctx.fill(); ctx.lineWidth = isCartoon ? 5 : 3; ctx.strokeStyle = c.border; ctx.stroke();
 
   const isHijriPrimary = primaryClock === "hijri" && hourSystem !== "standard24";
   const aRise = minToAngle(st.sunriseMin), aSet = minToAngle(st.sunsetMin);
@@ -58,12 +99,25 @@ export function drawDualRing(
     if (N <= 12 || i % 2 === 0) { ctx.fillStyle = i === 0 ? c.lunar : c.muted; ctx.fillText(String(i), cx + Math.cos(a) * (Ri - 28), cy + Math.sin(a) * (Ri - 28)); }
   }
 
-  const pin = (a: number, col: string, lbl: string) => {
-    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2), 9, 0, Math.PI * 2);
-    ctx.fillStyle = col; ctx.fill(); ctx.font = "700 19px system-ui, sans-serif";
+  const pin = (a: number, col: string, lbl: string, isSun = false) => {
+    const px = cx + Math.cos(a) * (R - 2), py = cy + Math.sin(a) * (R - 2);
+    if (isSun && !isCartoon) {
+      const grad = ctx.createRadialGradient(px, py, 2, px, py, 22);
+      grad.addColorStop(0, col);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.beginPath(); ctx.arc(px, py, 22, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(px, py, isCartoon ? 11 : 9, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    if (isCartoon) { ctx.lineWidth = 2.5; ctx.strokeStyle = c.border; ctx.stroke(); }
+    ctx.font = "700 19px system-ui, sans-serif";
+    ctx.fillStyle = col;
     ctx.fillText(lbl, cx + Math.cos(a) * (R + 30), cy + Math.sin(a) * (R + 30));
   };
-  pin(aRise, c.solar, "☀"); pin(aSet, c.lunar, "☾"); pin(minToAngle(meccaLp.totalMin), c.mecca, "MT");
+  pin(aRise, c.solar, "☀", true); pin(aSet, c.lunar, "☾"); pin(minToAngle(meccaLp.totalMin), c.mecca, "MT");
+
+  // Moon phase disc inside the inner ring
+  drawMoonPhaseDisc(ctx, cx, cy - Ri * 0.42, 16, hijriDay, c.lunar, c.border, isCartoon, c.border);
 
   const aNow = minToAngle(lp.totalMin);
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(aNow) * (R - 42), cy + Math.sin(aNow) * (R - 42));

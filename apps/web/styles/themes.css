@@ -78,40 +78,171 @@
   --shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
 }
 
-[data-theme="minimal"] {
-  --bg: #ffffff;
-  --surface: #f8fafc;
-  --surface-2: #f1f5f9;
-  --border: #d4dce6;
+[data-theme="minimal"],
+[data-theme="swiss"] {
+  --bg: #e8edf2;
+  --surface: rgba(248, 250, 252, 0.85);
+  --surface-2: rgba(241, 245, 249, 0.9);
+  --border: #cbd5e1;
   --text: #0f172a;
-  --muted: #64748b;
-  --solar: #111827;
-  --solar-soft: rgba(17, 24, 39, 0.08);
-  --lunar: #2563eb;
-  --lunar-soft: rgba(37, 99, 235, 0.1);
-  --mecca: #6d28d9;
-  --mecca-soft: rgba(109, 40, 217, 0.1);
-  --warn: #b45309;
-  --warn-soft: rgba(180, 83, 9, 0.1);
-  --ok: #15803d;
-  --ok-soft: rgba(21, 128, 61, 0.1);
-  --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --muted: #475569;
+  --solar: #0f172a;
+  --solar-soft: rgba(15, 23, 42, 0.08);
+  --lunar: #10b981;
+  --lunar-soft: rgba(16, 185, 129, 0.14);
+  --mecca: #6366f1;
+  --mecca-soft: rgba(99, 102, 241, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.12);
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="kiswah"] {
+  --bg: #0e0e0e;
+  --surface: rgba(20, 20, 20, 0.88);
+  --surface-2: rgba(30, 28, 24, 0.92);
+  --border: #3d331c;
+  --text: #faf3e0;
+  --muted: #b5a47d;
+  --solar: #d4af37;
+  --solar-soft: rgba(212, 175, 55, 0.16);
+  --lunar: #f3d27a;
+  --lunar-soft: rgba(243, 210, 122, 0.15);
+  --mecca: #e5c158;
+  --mecca-soft: rgba(229, 193, 88, 0.16);
+  --warn: #fb923c;
+  --warn-soft: rgba(251, 146, 60, 0.16);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="astrolabe"] {
+  --bg: #111015;
+  --surface: rgba(24, 22, 30, 0.86);
+  --surface-2: rgba(35, 31, 43, 0.9);
+  --border: #4e4234;
+  --text: #f5efe6;
+  --muted: #a89984;
+  --solar: #cd9b56;
+  --solar-soft: rgba(205, 155, 86, 0.16);
+  --lunar: #7dd3fc;
+  --lunar-soft: rgba(125, 211, 252, 0.14);
+  --mecca: #c084fc;
+  --mecca-soft: rgba(192, 132, 252, 0.14);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.15);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="oled"] {
+  --bg: #000000;
+  --surface: rgba(10, 10, 10, 0.95);
+  --surface-2: rgba(18, 14, 14, 0.96);
+  --border: #3a1414;
+  --text: #fca5a5;
+  --muted: #994545;
+  --solar: #ef4444;
+  --solar-soft: rgba(239, 68, 68, 0.14);
+  --lunar: #dc2626;
+  --lunar-soft: rgba(220, 38, 38, 0.14);
+  --mecca: #f87171;
+  --mecca-soft: rgba(248, 113, 113, 0.14);
+  --warn: #fb923c;
+  --warn-soft: rgba(251, 146, 60, 0.14);
+  --ok: #b91c1c;
+  --ok-soft: rgba(185, 28, 28, 0.16);
+  --shadow: none;
+}
+
+[data-theme="cartoon"] {
+  --bg: #fef9ef;
+  --surface: #ffffff;
+  --surface-2: #e0f2fe;
+  --border: #1e293b;
+  --text: #1e293b;
+  --muted: #475569;
+  --solar: #f59e0b;
+  --solar-soft: #fef3c7;
+  --lunar: #0284c7;
+  --lunar-soft: #bae6fd;
+  --mecca: #8b5cf6;
+  --mecca-soft: #ede9fe;
+  --warn: #ea580c;
+  --warn-soft: #ffedd5;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --shadow: 4px 4px 0 #1e293b;
 }
 
 :root {
   --radius: 18px;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --display: "Cinzel", Georgia, serif;
+  --playful: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+  --sky-bg: var(--bg);
+}
+
+[data-font="modern"] { --active-font: var(--sans); }
+[data-font="horology"] { --active-font: var(--display); }
+[data-font="mono"] { --active-font: var(--mono); }
+[data-font="playful"] { --active-font: var(--playful); }
+
+[data-theme="cartoon"] body,
+[data-theme="cartoon"] .app {
+  font-family: var(--playful);
+}
+
+[data-theme="cartoon"] .topbar,
+[data-theme="cartoon"] .desk-stage,
+[data-theme="cartoon"] .cal-page,
+[data-theme="cartoon"] .mini-stat,
+[data-theme="cartoon"] .quick-dock,
+[data-theme="cartoon"] .panel,
+[data-theme="cartoon"] .btn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-width: 2.5px;
+  border-color: #1e293b;
+  box-shadow: 4px 4px 0 #1e293b;
+  border-radius: 22px;
+}
+
+[data-backdrop="sky"] body {
+  background: var(--sky-bg);
+}
+
+[data-backdrop="geometric"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.04) 2px, transparent 0),
+    radial-gradient(circle at 75% 75%, rgba(255, 255, 255, 0.04) 2px, transparent 0);
+  background-size: 36px 36px;
+}
+
+[data-backdrop="solid"] body {
+  background: var(--bg);
+}
+
+.ambient-hidden .topbar,
+.ambient-hidden .quick-dock {
+  opacity: 0;
+  pointer-events: none;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: var(--sans);
+  font-family: var(--active-font, var(--sans));
   background: var(--bg);
   color: var(--text);
   line-height: 1.45;
   min-height: 100vh;
-  transition: background 0.25s ease, color 0.25s ease;
+  transition: background 0.35s ease, color 0.25s ease;
 }
 
 .app {
@@ -134,10 +265,13 @@ body {
   justify-content: space-between;
   gap: 12px;
   background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 10px 14px;
   box-shadow: var(--shadow);
+  transition: opacity 0.35s ease, background 0.25s ease;
 }
 
 .brand {
@@ -221,6 +355,8 @@ body {
 /* Desk Clock Stage */
 .desk-stage {
   background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: 24px;
   padding: 24px;
@@ -230,7 +366,7 @@ body {
   align-items: center;
   gap: 18px;
   position: relative;
-  transition: box-shadow 0.3s ease;
+  transition: box-shadow 0.3s ease, background 0.25s ease;
 }
 .desk-stage.pulse {
   box-shadow: 0 0 0 2px var(--lunar), 0 0 32px rgba(56, 189, 248, 0.3);
@@ -275,6 +411,7 @@ canvas#clockCanvas.wide {
 
 .digital-hero {
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: clamp(3rem, 9vw, 5.8rem);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -284,6 +421,7 @@ canvas#clockCanvas.wide {
 
 .digital-subtime {
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1rem;
   color: var(--lunar);
   background: var(--lunar-soft);
@@ -308,6 +446,8 @@ canvas#clockCanvas.wide {
 
 .cal-page {
   background: var(--surface-2);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 16px 18px;
@@ -320,6 +460,7 @@ canvas#clockCanvas.wide {
   font-size: 2.8rem;
   font-weight: 800;
   line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 .cal-page .month-yr { font-size: 1.05rem; font-weight: 700; }
 .cal-page .wkday { font-size: 0.85rem; color: var(--muted); }
@@ -366,6 +507,8 @@ canvas#clockCanvas.wide {
 
 .mini-stat {
   background: var(--surface-2);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px 14px;
@@ -375,7 +518,7 @@ canvas#clockCanvas.wide {
 }
 .mini-stat small { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
 .mini-stat strong { font-size: 0.98rem; font-weight: 700; }
-.mini-stat .mono { font-family: var(--mono); direction: ltr; display: inline-block; }
+.mini-stat .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; direction: ltr; display: inline-block; }
 
 .rollover-banner {
   width: 100%;
@@ -399,9 +542,12 @@ canvas#clockCanvas.wide {
   align-items: center;
   gap: 10px;
   background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 10px 14px;
+  transition: opacity 0.35s ease;
 }
 .swatch-row { display: flex; gap: 6px; align-items: center; }
 .swatch {

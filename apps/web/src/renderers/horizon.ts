@@ -1,6 +1,6 @@
 import { fmtMin, pad, type LocalDateParts, type LocationHijri, type SolarTimes } from "../../../../packages/core-ts/src/index.js";
 import { HIJRI_MONTHS, type Lang } from "../i18n.js";
-import type { ThemeColors } from "./dual-ring.js";
+import { drawMoonPhaseDisc, type ThemeColors } from "./dual-ring.js";
 
 export function drawHorizon(
   ctx: CanvasRenderingContext2D,
@@ -12,7 +12,8 @@ export function drawHorizon(
   c: ThemeColors,
   lang: Lang,
   primaryClock: "gregorian" | "hijri" = "gregorian",
-  customClockText = ""
+  customClockText = "",
+  isCartoon = false
 ): void {
   const hy = H * 0.72, cx = W / 2, rx = W * 0.4, ry = H * 0.52;
   ctx.beginPath(); ctx.moveTo(W * 0.06, hy); ctx.lineTo(W * 0.94, hy);
@@ -35,10 +36,21 @@ export function drawHorizon(
     ctx.lineWidth = 8; ctx.strokeStyle = c.solar; ctx.stroke();
   }
 
-  ctx.beginPath(); ctx.arc(ox, oy, 20, 0, Math.PI * 2);
-  ctx.fillStyle = isDay ? c.solar : c.lunar; ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.font = "700 22px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(isDay ? "☀" : "☾", ox, oy + 1);
+  if (isDay) {
+    if (!isCartoon) {
+      const grad = ctx.createRadialGradient(ox, oy, 4, ox, oy, 38);
+      grad.addColorStop(0, c.solar);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.beginPath(); ctx.arc(ox, oy, 38, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(ox, oy, 20, 0, Math.PI * 2);
+    ctx.fillStyle = c.solar; ctx.fill();
+    if (isCartoon) { ctx.lineWidth = 3; ctx.strokeStyle = c.border; ctx.stroke(); }
+    ctx.fillStyle = "#fff"; ctx.font = "700 22px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("☀", ox, oy + 1);
+  } else {
+    drawMoonPhaseDisc(ctx, ox, oy, 20, effH.day, c.lunar, c.surf2, isCartoon, c.border);
+  }
 
   const civilTime = `${pad(lp.hour)}:${pad(lp.min)}:${pad(lp.sec)}`;
   const hijriLabel = `${effH.day} ${HIJRI_MONTHS[lang][effH.month - 1]} ${effH.year} H`;

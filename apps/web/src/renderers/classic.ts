@@ -12,11 +12,12 @@ export function drawClassic(
   c: ThemeColors,
   lang: Lang,
   primaryClock: "gregorian" | "hijri" = "gregorian",
-  customClockText = ""
+  customClockText = "",
+  isCartoon = false
 ): void {
   const cx = W / 2, cy = H / 2, R = W * 0.42;
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  ctx.fillStyle = c.surf2; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = c.border; ctx.stroke();
+  ctx.fillStyle = c.surf2; ctx.fill(); ctx.lineWidth = isCartoon ? 8 : 6; ctx.strokeStyle = c.border; ctx.stroke();
 
   for (let i = 0; i < 60; i++) {
     const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
